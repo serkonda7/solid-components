@@ -5,21 +5,62 @@ import { ComboboxExample } from './pages/combobox'
 import { DataTableExample } from './pages/data-table'
 import { FilterTableExample } from './pages/filter-table'
 import { ModalExample } from './pages/modal'
+import { Overview } from './pages/overview'
 import { SearchBarExample } from './pages/search-bar'
 import { SegmentedControlExample } from './pages/segmented-control'
 import '../src/styles.css'
 import './styles.css'
 import './table-demo.css'
 
+const examples = [
+	{
+		id: 'data-table',
+		label: 'DataTable',
+		description: 'Sortable table with column customizer, saved layouts and pagination.',
+		component: DataTableExample,
+	},
+	{
+		id: 'filter-table',
+		label: 'FilterTable',
+		description: 'DataTable with quick search, a filter form and saved filters.',
+		component: FilterTableExample,
+	},
+	{
+		id: 'combobox',
+		label: 'Combobox',
+		description: 'Searchable single and multi select with keyboard support.',
+		component: ComboboxExample,
+	},
+	{
+		id: 'modal',
+		label: 'Modal',
+		description: 'Native dialog with focus handling and close confirmation.',
+		component: ModalExample,
+	},
+	{
+		id: 'search-bar',
+		label: 'SearchBar',
+		description: 'Search input focused with Ctrl/Cmd+K.',
+		component: SearchBarExample,
+	},
+	{
+		id: 'color-input',
+		label: 'ColorInput',
+		description: 'Hex text input paired with a color picker.',
+		component: ColorInputExample,
+	},
+	{
+		id: 'segmented-control',
+		label: 'SegmentedControl',
+		description: 'Single choice from a row of segments, with icons.',
+		component: SegmentedControlExample,
+	},
+]
+
 const pages = [
-	{ id: 'data-table', label: 'DataTable', component: DataTableExample },
-	{ id: 'filter-table', label: 'FilterTable', component: FilterTableExample },
-	{ id: 'combobox', label: 'Combobox', component: ComboboxExample },
-	{ id: 'modal', label: 'Modal', component: ModalExample },
-	{ id: 'search-bar', label: 'SearchBar', component: SearchBarExample },
-	{ id: 'color-input', label: 'ColorInput', component: ColorInputExample },
-	{ id: 'segmented-control', label: 'SegmentedControl', component: SegmentedControlExample },
-] as const
+	{ id: '', label: 'Overview', component: () => <Overview pages={examples} /> },
+	...examples,
+]
 
 type Page = (typeof pages)[number]
 
