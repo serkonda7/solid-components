@@ -282,6 +282,33 @@ Controlled search input with a clear button and global Ctrl/Cmd+K focus.
   (`Clear search`).
 - `class` is added to `.search-bar`.
 
+## SegmentedControl
+
+Controlled single choice among a few options, shown as joined buttons.
+
+```tsx
+<SegmentedControl
+  ariaLabel="View"
+  options={[
+    { value: 'list', label: 'List', icon: IconList },
+    { value: 'grid', label: 'Grid', icon: IconLayoutGrid, iconOnly: true },
+  ]}
+  value={view()}
+  onChange={setView}
+/>
+```
+
+- Native radio inputs: arrow keys move and select, Tab enters at the selected
+  option, and `name` (generated when omitted) submits the value with a form.
+- `value` matching no option selects none. Typed by option values (`T extends string`).
+- Options: `icon`, `iconOnly` (the label becomes the radio's `aria-label` and the
+  segment's `title`), `disabled`. Group: `ariaLabel` or `labelledBy`, `disabled`.
+- Wider than its container, the group scrolls horizontally (`max-width: 100%`);
+  segments don't shrink or wrap. `layout="grid"` instead fills the width with
+  equal columns of at least `--segmented-control-min-width` (`6rem`) that wrap into
+  rows; labels cut off there get their full text as tooltip on hover.
+- `class` is added to `.segmented-control`.
+
 ## ColorInput
 
 Controlled hex input with a native color picker swatch.
@@ -420,6 +447,12 @@ condition, which resolves to the source barrel (~6000 dev requests).
   shadow other bindings.
 - The hint and clear button share the trailing slot; only one renders at a time.
 
+### SegmentedControl (`src/segmented-control.tsx`)
+- After `onChange`, every input's `checked` is reset from `value`: the browser has
+  already moved the check, and an unchanged `value` wouldn't rerun the binding.
+- The radio covers its segment invisibly (not `display: none`) so it stays focusable
+  and clickable; the segment has `pointer-events: none`.
+
 ### ColorInput (`src/color-input.tsx`)
 - The text field shows a local draft from typing until blur, not `value`: writing the
   normalized value back would expand `#abc` while `#abcdef` is being typed.
@@ -434,6 +467,8 @@ from the consumer; don't set it here.
 - `--filter-table-*`: `border`, `bg`, `muted`, `accent`, `pill-bg`
 - `--combobox-*`: `border`, `bg`, `panel-bg`, `hover-bg`, `muted`, `accent`, `chip-bg`
 - `--search-bar-*`: `border`, `bg`, `muted`, `hover-bg`
+- `--segmented-control-*`: `border`, `bg`, `selected-bg`, `muted`, `accent`,
+  `min-width`
 - `--color-input-*`: `border`, `bg`
 
 ## Verify

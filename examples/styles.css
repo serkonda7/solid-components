@@ -195,3 +195,21 @@ button:hover {
 	display: grid;
 	gap: 8px;
 }
+
+.segmented-control-demo {
+	display: grid;
+	justify-items: start;
+	gap: 12px;
+	margin-top: 16px;
+}
+
+.segmented-control-narrow {
+	box-sizing: border-box;
+	width: 280px;
+	min-width: 120px;
+	max-width: 100%;
+	padding: 8px;
+	border: 1px dashed var(--border, light-dark(#d0d0d0, #3a3e45));
+	overflow: hidden;
+	resize: horizontal;
+}

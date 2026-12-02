@@ -52,3 +52,8 @@ export {
 	SearchBar,
 	type SearchBarProps,
 } from './search-bar'
+export {
+	SegmentedControl,
+	type SegmentedControlOption,
+	type SegmentedControlProps,
+} from './segmented-control'

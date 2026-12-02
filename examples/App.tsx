@@ -1,4 +1,12 @@
-import { IconBulb, IconPlant, IconSpeakerphone, IconStarFilled } from '@tabler/icons-solidjs'
+import {
+	IconBulb,
+	IconLayoutGrid,
+	IconList,
+	IconPlant,
+	IconSpeakerphone,
+	IconStarFilled,
+	IconTable,
+} from '@tabler/icons-solidjs'
 import { createEffect, createSignal, For, Match, onCleanup, Show, Switch } from 'solid-js'
 import {
 	ColorInput,
@@ -15,6 +23,7 @@ import {
 	Modal,
 	MultiCombobox,
 	SearchBar,
+	SegmentedControl,
 } from '../src'
 import {
 	type Device,
@@ -116,6 +125,16 @@ function deviceCell(device: Device, column: DataTableColumn<Device>) {
 	return column.getValue?.(device) ?? String(device[column.key as keyof Device])
 }
 
+const weekdays = [
+	{ value: 'mon', label: 'Monday' },
+	{ value: 'tue', label: 'Tuesday' },
+	{ value: 'wed', label: 'Wednesday' },
+	{ value: 'thu', label: 'Thursday' },
+	{ value: 'fri', label: 'Friday' },
+	{ value: 'sat', label: 'Saturday' },
+	{ value: 'sun', label: 'Sunday' },
+]
+
 const pages = [
 	{ id: 'data-table', label: 'DataTable' },
 	{ id: 'filter-table', label: 'FilterTable' },
@@ -123,6 +142,7 @@ const pages = [
 	{ id: 'modal', label: 'Modal' },
 	{ id: 'search-bar', label: 'SearchBar' },
 	{ id: 'color-input', label: 'ColorInput' },
+	{ id: 'segmented-control', label: 'SegmentedControl' },
 ] as const
 
 type PageId = (typeof pages)[number]['id']
@@ -216,6 +236,9 @@ export default function App() {
 	const [ranking, setRanking] = createSignal<string[]>(['1', '2', '3'])
 	const [search, setSearch] = createSignal('')
 	const [color, setColor] = createSignal('#3b82f6')
+	const [period, setPeriod] = createSignal<'day' | 'week' | 'month' | 'year'>('week')
+	const [view, setView] = createSignal<'list' | 'grid' | 'table'>('list')
+	const [weekday, setWeekday] = createSignal('wed')
 	const [modalOpen, setModalOpen] = createSignal(false)
 	const [modalName, setModalName] = createSignal('Aurora Lamp')
 	const [modalDirty, setModalDirty] = createSignal(false)
@@ -599,6 +622,72 @@ export default function App() {
 							<ColorInput value={color()} onInput={setColor} />
 							<p>
 								Value: <code>{color()}</code>
+							</p>
+						</section>
+					</Match>
+					<Match when={page() === 'segmented-control'}>
+						<h1>SegmentedControl example</h1>
+						<p>Click a segment, or focus the group and use the arrow keys.</p>
+
+						<section class="segmented-control-demo">
+							<SegmentedControl
+								ariaLabel="Period"
+								options={[
+									{ value: 'day', label: 'Day' },
+									{ value: 'week', label: 'Week' },
+									{ value: 'month', label: 'Month' },
+									{ value: 'year', label: 'Year', disabled: true },
+								]}
+								value={period()}
+								onChange={setPeriod}
+							/>
+							<SegmentedControl
+								ariaLabel="View"
+								options={[
+									{ value: 'list', label: 'List', icon: IconList },
+									{ value: 'grid', label: 'Grid', icon: IconLayoutGrid },
+									{
+										value: 'table',
+										label: 'Table',
+										icon: IconTable,
+										iconOnly: true,
+									},
+								]}
+								value={view()}
+								onChange={setView}
+							/>
+							<p>
+								Period: <code>{period()}</code>, view: <code>{view()}</code>
+							</p>
+
+							<h2>Narrow container</h2>
+							<p>
+								By default a control wider than its container scrolls horizontally.
+								Drag the boxes' corners to resize them.
+							</p>
+							<div class="segmented-control-narrow">
+								<SegmentedControl
+									ariaLabel="Weekday"
+									options={weekdays}
+									value={weekday()}
+									onChange={setWeekday}
+								/>
+							</div>
+							<p>
+								With <code>layout="grid"</code>, segments fill the width in equal
+								columns and wrap into rows.
+							</p>
+							<div class="segmented-control-narrow">
+								<SegmentedControl
+									layout="grid"
+									ariaLabel="Weekday"
+									options={weekdays}
+									value={weekday()}
+									onChange={setWeekday}
+								/>
+							</div>
+							<p>
+								Weekday: <code>{weekday()}</code>
 							</p>
 						</section>
 					</Match>

@@ -39,6 +39,7 @@ These components are available:
 - `Combobox` - searchable, accessible dropdown with keyboard navigation, option icons and previews, detail columns, and an optional "Add …" entry.
 - `ColorInput` - hex color input with a native color picker swatch.
 - `Modal` - controlled modal dialog with focus trapping and restore, a close button, Escape and backdrop-click closing.
+- `SegmentedControl` - single choice among a few options as joined buttons, on native radio inputs.
 - `SearchBar` - search input with clear button and a global Ctrl/Cmd+K focus shortcut.
 
 For the full API, examples, and agent notes, see [docs.md](docs.md).
