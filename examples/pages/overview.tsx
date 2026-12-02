@@ -6,6 +6,7 @@ import {
 	DataTable,
 	type DataTableColumn,
 	FilterTable,
+	Pill,
 	SearchBar,
 	SegmentedControl,
 } from '../../src'
@@ -69,6 +70,13 @@ const previews: Record<string, () => JSX.Element> = {
 			value="list"
 			onChange={() => {}}
 		/>
+	),
+	pill: () => (
+		<div class="pill-demo-row">
+			<Pill>Accent</Pill>
+			<Pill variant="neutral">Neutral</Pill>
+			<Pill onRemove={() => {}}>Removable</Pill>
+		</div>
 	),
 }
 

@@ -49,6 +49,19 @@ export {
 	type ModalProps,
 } from './modal'
 export {
+	NavSidebar,
+	type NavSidebarAction,
+	type NavSidebarGroup,
+	type NavSidebarItem,
+	type NavSidebarProps,
+	NavSidebarToggle,
+	type NavSidebarToggleProps,
+} from './nav-sidebar'
+export {
+	Pill,
+	type PillProps,
+} from './pill'
+export {
 	SearchBar,
 	type SearchBarProps,
 } from './search-bar'

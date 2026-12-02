@@ -281,6 +281,20 @@ form submission via `name`, generated if omitted).
 - Overflow scrolls horizontally. `layout="grid"` instead wraps equal columns of at
   least `--segmented-control-min-width` (`6rem`); truncated labels get a tooltip.
 
+## Pill
+
+Small rounded label for tags, statuses or applied filters. Static unless given
+`onClick` (the content becomes a button) or `onRemove` (adds a trailing × button).
+
+```tsx
+<Pill icon={IconTag} onRemove={() => removeTag(tag)}>{tag}</Pill>
+```
+
+- `variant`: `accent` (default) or `neutral`. Also `icon`, `title`, `disabled`.
+- The remove button's name is `removeLabel` (`Remove`) followed by the pill's text.
+- Long content truncates with an ellipsis; set `title` for the full text.
+- Wrap pills in a list (`<ul>`/`<li>`) yourself where they form one.
+
 ## ColorInput
 
 Controlled hex input with a native color picker swatch.
@@ -321,6 +335,45 @@ Controlled, on native `<dialog>`. Content mounts only while `open`.
 - Name it with `title` (renders an `<h2>`) or `ariaLabel`. Also `describedBy`,
   `closeLabel` (`Close`).
 - Locks page scroll.
+- `placement="start"`/`"end"` makes it a full-height drawer on that edge
+  (`--modal-drawer-width`, `21rem`); `id` lands on the `<dialog>`.
+
+## NavSidebar
+
+`<aside>` of grouped links. Doesn't route: `onNavigate(event, href)` gets item
+and action clicks; call `event.preventDefault()` to route in-app.
+
+```tsx
+<NavSidebar
+  ariaLabel="Main navigation"
+  collapsed={rail()}
+  storageKey="app:nav-folded"
+  onNavigate={(e, href) => { e.preventDefault(); navigate(href) }}
+  groups={[
+    { items: [{ href: '/', label: 'Home', icon: IconHome, active: true }] },
+    { label: 'Inventory', items: [{
+      href: '/devices', label: 'Devices', icon: IconServer,
+      actions: [{ label: 'Add device', icon: IconPlus, href: '/devices/add' }],
+    }] },
+  ]}
+  footer={<small>v1.2.0</small>}
+/>
+<NavSidebarToggle collapsed={rail()} onCollapsedChange={setRail} />
+```
+
+- Items: `active` highlights and sets `aria-current="page"`; you decide which.
+- `actions` show on hover, focus or when active; one without `href` is disabled.
+  Unhandled action clicks navigate with `location.assign`.
+- Headings fold their group: uncontrolled (saved under `storageKey`, ids default
+  to `label`) or controlled via `foldedGroups`/`onFoldedGroupsChange`. A group
+  without `label` has no heading; groups without items are skipped.
+- `collapsed` shows the icon rail: labels become tooltips and accessible names,
+  headings dividers, actions are hidden, and every group shows. Keep the state
+  yourself; `NavSidebarToggle` (`expandLabel`: `Expand sidebar`,
+  `collapseLabel`: `Collapse sidebar`) flips it.
+- `header`/`footer` render above/below the scrolling nav. Height and position
+  (e.g. sticky) are yours to set via `class`.
+- Mobile: render it inside `<Modal placement="start">`.
 
 ## Vite plugin (`@serkonda7/solid-components/vite`)
 
@@ -346,6 +399,10 @@ app) and chain to `--primary`, `--border`, `--surface`, `--surface-hover`,
   (`9rem`), `label-gap` (`1rem`)
 - `--combobox-*`: `border`, `bg`, `panel-bg`, `hover-bg`, `muted`, `accent`, `chip-bg`
 - `--search-bar-*`: `border`, `bg`, `muted`, `hover-bg`
+- `--pill-*`: `bg`, `color`, `border` (override both variants)
 - `--segmented-control-*`: `border`, `bg`, `selected-bg`, `muted`, `accent`, `min-width`
 - `--color-input-*`: `border`, `bg`
-- `--modal-*`: `width` (`32rem`), `border`, `bg`, `backdrop`, `muted`, `hover-bg`
+- `--modal-*`: `width` (`32rem`), `drawer-width` (`21rem`), `border`, `bg`,
+  `backdrop`, `muted`, `hover-bg`
+- `--nav-sidebar-*`: `width` (`13rem`), `collapsed-width` (`calc(2rem + 23px)`),
+  `border`, `bg`, `muted`, `hover-bg`, `active-bg`

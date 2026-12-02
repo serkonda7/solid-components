@@ -275,3 +275,11 @@ test('a native close skips onBeforeClose', async () => {
 	await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
 	expect(onBeforeClose).not.toHaveBeenCalled()
 })
+
+test('drawer placement adds the edge classes and the id', () => {
+	const { opener, dialog } = mount({ title: 'Menu', placement: 'start', id: 'menu' })
+	opener.click()
+	expect(dialog()?.id).toBe('menu')
+	expect(dialog()?.classList).toContain('modal-drawer')
+	expect(dialog()?.classList).toContain('modal-start')
+})

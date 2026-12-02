@@ -5,7 +5,9 @@ import { ComboboxExample } from './pages/combobox'
 import { DataTableExample } from './pages/data-table'
 import { FilterTableExample } from './pages/filter-table'
 import { ModalExample } from './pages/modal'
+import { NavSidebarExample } from './pages/nav-sidebar'
 import { Overview } from './pages/overview'
+import { PillExample } from './pages/pill'
 import { SearchBarExample } from './pages/search-bar'
 import { SegmentedControlExample } from './pages/segmented-control'
 import '../src/styles.css'
@@ -38,6 +40,12 @@ const examples = [
 		component: ModalExample,
 	},
 	{
+		id: 'nav-sidebar',
+		label: 'NavSidebar',
+		description: 'Grouped sidebar links with folding, an icon rail and a drawer.',
+		component: NavSidebarExample,
+	},
+	{
 		id: 'search-bar',
 		label: 'SearchBar',
 		description: 'Search input focused with Ctrl/Cmd+K.',
@@ -54,6 +62,12 @@ const examples = [
 		label: 'SegmentedControl',
 		description: 'Single choice from a row of segments, with icons.',
 		component: SegmentedControlExample,
+	},
+	{
+		id: 'pill',
+		label: 'Pill',
+		description: 'Rounded label, optionally clickable or removable.',
+		component: PillExample,
 	},
 ]
 

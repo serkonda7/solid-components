@@ -1504,10 +1504,34 @@ backdrop clicks target the dialog itself. */
 	overflow: hidden;
 }
 
+/* Drawer placement: full height along one edge. */
+.modal.modal-drawer {
+	width: min(var(--modal-drawer-width, 21rem), calc(100vw - 2rem));
+	height: 100dvh;
+	max-height: none;
+	margin: 0;
+	border-block: none;
+	border-radius: 0;
+}
+
+.modal.modal-start {
+	margin-inline-end: auto;
+	border-inline-start: none;
+}
+
+.modal.modal-end {
+	margin-inline-start: auto;
+	border-inline-end: none;
+}
+
 .modal-panel {
 	display: flex;
 	flex-direction: column;
 	max-height: inherit;
+}
+
+.modal-drawer .modal-panel {
+	height: 100%;
 }
 
 .modal-header {
@@ -1564,4 +1588,344 @@ backdrop clicks target the dialog itself. */
 	padding: 0.75rem 1rem;
 	border-top: 1px solid
 		var(--modal-border, var(--border, light-dark(#d0d0d0, #30343a)));
+}
+
+/* NavSidebar: grouped links; `.nav-sidebar-collapsed` is the icon rail. The
+nav scrolls instead of the sidebar, its scrollbar right on the sidebar's edge. */
+.nav-sidebar {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	width: var(--nav-sidebar-width, 13rem);
+	flex-shrink: 0;
+	padding: 0.6rem 0 0.6rem 0.5rem;
+	border-right: 1px solid
+		var(--nav-sidebar-border, var(--border, light-dark(#d0d0d0, #3a3e45)));
+	background: var(
+		--nav-sidebar-bg,
+		var(--surface, light-dark(#ffffff, #1d2024))
+	);
+}
+
+.nav-sidebar-header,
+.nav-sidebar-footer {
+	flex-shrink: 0;
+	margin-right: 0.5rem;
+}
+
+.nav-sidebar-footer {
+	padding: 0.4rem 0.25rem 0;
+	border-top: 1px solid
+		var(--nav-sidebar-border, var(--border, light-dark(#d0d0d0, #3a3e45)));
+	color: var(
+		--nav-sidebar-muted,
+		var(--text-secondary, light-dark(#616161, #9b9da5))
+	);
+	font-size: 0.7rem;
+	overflow-wrap: anywhere;
+}
+
+.nav-sidebar-nav {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.3rem;
+	min-height: 0;
+	padding-right: 0.5rem;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	scrollbar-width: thin;
+}
+
+.nav-sidebar-group,
+.nav-sidebar-group-items {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+}
+
+.nav-sidebar-group-items[hidden] {
+	display: none;
+}
+
+.nav-sidebar-group-label {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	width: 100%;
+	padding: 0.3rem 0.5rem;
+	border: 0;
+	border-radius: 0.3rem;
+	background: none;
+	color: var(
+		--nav-sidebar-muted,
+		var(--text-secondary, light-dark(#616161, #9b9da5))
+	);
+	font-family: inherit;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-align: left;
+	text-transform: uppercase;
+	white-space: nowrap;
+	cursor: pointer;
+}
+
+.nav-sidebar-group-label:hover,
+.nav-sidebar-group-label:focus-visible {
+	color: inherit;
+}
+
+.nav-sidebar-group-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.nav-sidebar-group-chevron {
+	display: inline-flex;
+	opacity: 0;
+	transition: opacity 0.1s;
+}
+
+.nav-sidebar-group-label:hover .nav-sidebar-group-chevron,
+.nav-sidebar-group-label:focus-visible .nav-sidebar-group-chevron,
+.nav-sidebar-group-label[aria-expanded="false"] .nav-sidebar-group-chevron {
+	opacity: 1;
+}
+
+.nav-sidebar-item {
+	display: flex;
+	align-items: center;
+	border: 1px solid transparent;
+	border-radius: 0.3rem;
+}
+
+.nav-sidebar-item:hover {
+	background: var(
+		--nav-sidebar-hover-bg,
+		var(--surface-hover, light-dark(#f2f2f2, #25282d))
+	);
+}
+
+.nav-sidebar-item-active {
+	border-color: var(
+		--nav-sidebar-border,
+		var(--border, light-dark(#d0d0d0, #3a3e45))
+	);
+	background: var(
+		--nav-sidebar-active-bg,
+		var(--surface-hover, light-dark(#f2f2f2, #25282d))
+	);
+	font-weight: 600;
+}
+
+.nav-sidebar-link {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: 0.45rem;
+	min-width: 0;
+	padding: 0.25rem 0.5rem;
+	color: inherit;
+	text-decoration: none;
+}
+
+/* Beats an app-wide `a:hover` underline. */
+.nav-sidebar-link:hover {
+	text-decoration: none;
+}
+
+.nav-sidebar-icon,
+.nav-sidebar-action-icon {
+	display: inline-flex;
+	flex-shrink: 0;
+}
+
+.nav-sidebar-text {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Hover actions: hidden until the row is hovered, active or focused. */
+.nav-sidebar-action {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	margin-right: 0.25rem;
+	padding: 0.15rem;
+	border: 1px solid transparent;
+	border-radius: 0.25rem;
+	background: transparent;
+	color: var(
+		--nav-sidebar-muted,
+		var(--text-secondary, light-dark(#616161, #9b9da5))
+	);
+	opacity: 0;
+	cursor: pointer;
+	transition: opacity 120ms ease;
+}
+
+.nav-sidebar-action:disabled {
+	cursor: default;
+}
+
+.nav-sidebar-item:hover .nav-sidebar-action,
+.nav-sidebar-item.nav-sidebar-item-active .nav-sidebar-action,
+.nav-sidebar-item:focus-within .nav-sidebar-action {
+	opacity: 1;
+}
+
+.nav-sidebar-action:hover:not(:disabled) {
+	border-color: var(
+		--nav-sidebar-border,
+		var(--border, light-dark(#d0d0d0, #3a3e45))
+	);
+	color: inherit;
+}
+
+.nav-sidebar-collapsed {
+	width: var(--nav-sidebar-collapsed-width, calc(2rem + 23px));
+}
+
+.nav-sidebar-collapsed .nav-sidebar-nav {
+	overflow-x: hidden;
+	scrollbar-width: none;
+}
+
+.nav-sidebar-collapsed .nav-sidebar-nav::-webkit-scrollbar {
+	display: none;
+}
+
+.nav-sidebar-collapsed .nav-sidebar-text {
+	display: none;
+}
+
+/* In the rail, headings give way to dividers. */
+.nav-sidebar-collapsed .nav-sidebar-group-label {
+	height: 0;
+	margin: 0.25rem;
+	padding: 0;
+	border: 0;
+	border-top: 1px solid
+		var(--nav-sidebar-border, var(--border, light-dark(#d0d0d0, #3a3e45)));
+}
+
+.nav-sidebar-collapsed .nav-sidebar-footer {
+	text-align: center;
+}
+
+.nav-sidebar-toggle {
+	display: grid;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 1px solid
+		var(--nav-sidebar-border, var(--border, light-dark(#d0d0d0, #3a3e45)));
+	border-radius: 50%;
+	background: var(
+		--nav-sidebar-bg,
+		var(--surface, light-dark(#ffffff, #1d2024))
+	);
+	color: var(
+		--nav-sidebar-muted,
+		var(--text-secondary, light-dark(#616161, #9b9da5))
+	);
+	cursor: pointer;
+}
+
+.nav-sidebar-toggle:hover {
+	background: var(
+		--nav-sidebar-hover-bg,
+		var(--surface-hover, light-dark(#f2f2f2, #25282d))
+	);
+	color: inherit;
+}
+
+/* Pill: rounded label; content and remove control may be buttons. */
+.pill {
+	--pill-default-bg: light-dark(
+		rgb(26 102 214 / 12%),
+		rgb(110 168 254 / 16%)
+	);
+	--pill-default-color: var(--primary, light-dark(#1a66d6, #6ea8fe));
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	max-width: 100%;
+	padding: 0.1rem 0.5rem;
+	border: 1px solid var(--pill-border, transparent);
+	border-radius: 999px;
+	background: var(--pill-bg, var(--pill-default-bg));
+	color: var(--pill-color, var(--pill-default-color));
+	font-size: 0.8125rem;
+	line-height: 1.4;
+	vertical-align: middle;
+}
+
+.pill-neutral {
+	--pill-default-bg: var(--surface-hover, light-dark(#ececec, #2c3036));
+	--pill-default-color: var(--text-secondary, light-dark(#4a4a4a, #c2c4ca));
+}
+
+.pill-clickable:not(.pill-disabled):hover {
+	border-color: currentColor;
+}
+
+.pill-disabled {
+	opacity: 0.55;
+}
+
+.pill-action,
+.pill-remove {
+	display: inline-flex;
+	align-items: center;
+	gap: inherit;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: none;
+	border-radius: inherit;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	line-height: inherit;
+	cursor: pointer;
+}
+
+.pill-remove {
+	flex-shrink: 0;
+}
+
+.pill-action:hover,
+.pill-remove:hover {
+	background: transparent;
+}
+
+.pill-action:disabled,
+.pill-remove:disabled {
+	cursor: not-allowed;
+}
+
+.pill-icon {
+	display: inline-flex;
+	flex-shrink: 0;
+}
+
+.pill-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pill-remove:not(:disabled):hover {
+	opacity: 0.7;
 }

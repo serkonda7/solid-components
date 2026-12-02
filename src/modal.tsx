@@ -30,6 +30,13 @@ export interface ModalProps {
 	closeOnEscape?: boolean
 	/** Close on a click on the backdrop. Defaults to `true`. */
 	closeOnBackdrop?: boolean
+	/**
+	 * `center` (default), or a full-height drawer at the `start` (left in LTR) or
+	 * `end` edge, e.g. for a mobile `NavSidebar`.
+	 */
+	placement?: 'center' | 'start' | 'end'
+	/** Id of the `<dialog>`, e.g. for the opener's `aria-controls`. */
+	id?: string
 	class?: string
 	children?: JSX.Element
 }
@@ -104,7 +111,14 @@ function ModalDialog(props: ModalProps): JSX.Element {
 	return (
 		<dialog
 			ref={dialog}
-			class={cx('modal', props.class)}
+			id={props.id}
+			class={cx(
+				'modal',
+				props.placement !== undefined &&
+					props.placement !== 'center' &&
+					`modal-drawer modal-${props.placement}`,
+				props.class,
+			)}
 			aria-labelledby={props.title === undefined ? undefined : titleId}
 			aria-label={props.title === undefined ? props.ariaLabel : undefined}
 			aria-describedby={props.describedBy}
