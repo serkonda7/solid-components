@@ -516,3 +516,15 @@ export const exampleSavedFilters: FilterTableSavedFilter[] = [
 	},
 	{ name: 'Offline devices', values: { status: ['Offline'] } },
 ]
+
+/** Renders the status as a colored badge, other columns as text. */
+export function deviceCell(device: Device, column: DataTableColumn<Device>) {
+	if (column.key === 'status') {
+		return (
+			<span class={`device-status device-status-${device.status.toLowerCase()}`}>
+				{device.status}
+			</span>
+		)
+	}
+	return column.getValue?.(device) ?? String(device[column.key as keyof Device])
+}
