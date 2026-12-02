@@ -1299,7 +1299,6 @@ scroll away with the table. */
 	overflow-x: auto;
 	scrollbar-width: thin;
 	gap: 0.125rem;
-	padding: 0.1875rem;
 	border: 1px solid
 		var(
 			--segmented-control-border,
@@ -1384,7 +1383,7 @@ scroll away with the table. */
 			--segmented-control-accent,
 			var(--primary, light-dark(#1a66d6, #6ea8fe))
 		);
-	outline-offset: 1px;
+	outline-offset: -2px;
 }
 
 .segmented-control-input:disabled + .segmented-control-segment {

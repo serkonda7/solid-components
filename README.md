@@ -42,7 +42,7 @@ These components are available:
 - `SegmentedControl` - single choice among a few options as joined buttons, on native radio inputs.
 - `SearchBar` - search input with clear button and a global Ctrl/Cmd+K focus shortcut.
 
-For the full API, examples, and agent notes, see [docs.md](docs.md).
+For the full API, see [docs.md](docs.md). To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 
 ## 📜 License

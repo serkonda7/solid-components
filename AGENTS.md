@@ -1,13 +1,13 @@
 # Agent instructions
 
+- `docs.md`: consumer API guide, shipped in the npm package. Update it with every
+  public API or behavior change.
+- `CONTRIBUTING.md`: workflow, invariants, and checks. Read it before editing `src/`.
+
 ## Tabler icons
 
-- Import icons only as named imports from the package root:
-  `import { IconX } from '@tabler/icons-solidjs'`. Don't use namespace imports
-  (`import * as ...`) or deep paths.
-- Any Vite or Vitest config that serves code using icons must include
-  `tablerIcons()` from `src/vite.ts` before `solid()`. Without it, Vite resolves
-  the package's source barrel (`solid` export condition) and loads every icon
-  module (~6000 requests). Consumers use the same plugin via
-  `@serkonda7/solid-components/vite`. It errors instead of falling back to the
-  barrel, so keep icon imports plain and named.
+- Only named imports from the package root: `import { IconX } from '@tabler/icons-solidjs'`.
+  No namespace imports or deep paths.
+- Every Vite/Vitest config serving icon code needs `tablerIcons()` (`src/vite.ts`)
+  before `solid()`, or Vite loads all ~6000 icon modules. The plugin errors instead
+  of falling back, so keep imports plain and named.
