@@ -246,7 +246,11 @@ function sameKeys(a: string[], b: string[]): boolean {
 	return a.length === b.length && a.every((key, index) => key === b[index])
 }
 
-function sameLayout(a: Required<DataTableLayout>, b: Required<DataTableLayout>): boolean {
+declare const normalized: unique symbol
+/** A layout from `normalizeLayout`; only these compare reliably. */
+type NormalizedLayout = Required<DataTableLayout> & { readonly [normalized]: true }
+
+function sameLayout(a: NormalizedLayout, b: NormalizedLayout): boolean {
 	const widths = Object.keys(a.columnWidths)
 	return (
 		sameKeys(a.visibleColumns, b.visibleColumns) &&
@@ -656,7 +660,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 	 * completed, and widths rounded and kept for visible columns only, so equal
 	 * layouts compare equal.
 	 */
-	function normalizeLayout(layout: DataTableLayout): Required<DataTableLayout> {
+	function normalizeLayout(layout: DataTableLayout): NormalizedLayout {
 		const visible = new Set(layout.visibleColumns)
 		const visibleColumns = allToggleableKeys().filter((key) => visible.has(key))
 		const shown = (key: string) =>
@@ -667,7 +671,8 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 				columnWidths[key] = Math.round(width)
 			}
 		}
-		return { visibleColumns, columnOrder: completeOrder(layout.columnOrder), columnWidths }
+		const columnOrder = completeOrder(layout.columnOrder)
+		return { visibleColumns, columnOrder, columnWidths } as NormalizedLayout
 	}
 
 	/** The layout on screen; widths only once the columns are resized. */

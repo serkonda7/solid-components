@@ -140,7 +140,8 @@ const filters: FilterTableFilter<Device>[] = [
 
 ### Filters
 Values come from `getValue(row)`, else `row[key]`; `match(row, value)` replaces the
-built-in matching. Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
+built-in matching. Signals read in `match`, `getValue` and `getSearchText` re-filter.
+Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 
 - `text`: case-insensitive substring.
 - `select`: a `MultiCombobox`; matches any picked value; row values may be arrays;
@@ -171,13 +172,14 @@ built-in matching. Form edits apply on "Search"/Enter; "Reset" keeps the quick s
   `quickSearchShortcutLabel` sets the hint, hidden on `(pointer: coarse)`.
 
 ### State
-- `FilterTableValues`: `{ [filterKey]: string | string[], q }`, inactive filters
-  omitted (maps onto URL params). `defaultFilterValues`, or `filterValues`;
-  `onFilterValuesChange` always fires.
-- `filterStorageKey` persists applied filters (not `q`) in `localStorage` under that
-  exact key, restored on mount instead of `defaultFilterValues`. Also works
-  controlled: restored values are emitted once via `onFilterValuesChange` before
-  effects run. `restoreFilters={false}` skips restoring (e.g. deep links).
+- `FilterTableValues`: `{ [filterKey]: string | string[] }`, the quick search under
+  `'/'`, inactive filters omitted (maps onto URL params). `defaultFilterValues`, or
+  `filterValues`; `onFilterValuesChange` always fires.
+- `filterStorageKey` persists applied filters (not the quick search) in
+  `localStorage` under that exact key, restored on mount instead of
+  `defaultFilterValues`. Also works controlled: restored values are emitted once
+  via `onFilterValuesChange` before effects run. `restoreFilters={false}` skips
+  restoring (e.g. deep links).
 - `manualFiltering` passes `rows` through for server-side filtering. Derived
   `select` options then accumulate over loaded rows; pass `options` for the full list.
 - Results badge: `totalCount`, else `pagination.rowCount`, else rows shown.

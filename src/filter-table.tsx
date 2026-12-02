@@ -1,15 +1,4 @@
 import { IconDeviceFloppy, IconSearch, IconX } from '@tabler/icons-solidjs'
-import {
-	type ColumnDef,
-	type ColumnFiltersState,
-	columnFilteringFeature,
-	constructFilterFn,
-	createFilteredRowModel,
-	createTable,
-	globalFilteringFeature,
-	type RowData,
-	tableFeatures,
-} from '@tanstack/solid-table'
 import type { Accessor, JSX } from 'solid-js'
 import {
 	createEffect,
@@ -52,7 +41,7 @@ export type FilterTableFilterType = 'text' | 'select' | 'boolean' | 'number-rang
 export type FilterTableValue = string | string[]
 
 /**
- * Applied filters by filter key, plus the quick search under `q`. Inactive
+ * Applied filters by filter key, plus the quick search under `/`. Inactive
  * filters are omitted, so the record maps directly onto URL query params.
  */
 export type FilterTableValues = Record<string, FilterTableValue>
@@ -195,12 +184,10 @@ export interface FilterTableProps<TRow>
 	extends Omit<DataTableProps<TRow>, 'toolbar'>,
 		FilterTableOwnProps<TRow> {}
 
-const QUICK_SEARCH_KEY = 'q'
+const QUICK_SEARCH_KEY = '/'
 const DEFAULT_MANUAL_DEBOUNCE = 300
 const RANGE_SEPARATOR = '..'
 const collator = new Intl.Collator(undefined, { numeric: true })
-/** Table column holding each row's search text, which is what the quick search filters. */
-const SEARCH_COLUMN = '__search__'
 
 /** The quick search's words, lowercased; a row must contain every one of them. */
 function searchWords(text: string): string[] {
@@ -209,19 +196,6 @@ function searchWords(text: string): string[] {
 		.split(/\s+/)
 		.filter((word) => word !== '')
 }
-
-const includesAllWords = constructFilterFn({
-	filter: (text: string, words: string[]) => words.every((word) => text.includes(word)),
-	autoRemove: (value: unknown) => searchWords(asText(value)).length === 0,
-	resolveFilterValue: (value: unknown) => searchWords(asText(value)),
-	resolveDataValue: (value: unknown) => asText(value).toLowerCase(),
-})
-
-const features = tableFeatures({
-	columnFilteringFeature,
-	globalFilteringFeature,
-	filteredRowModel: createFilteredRowModel(),
-})
 
 /** Splits a `min..max` filter value; an open bound is `''`. */
 export function parseFilterTableRange(value: string): { min: string; max: string } {
@@ -576,46 +550,19 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 			.join(' ')
 	}
 
-	const columnFilters = createMemo<ColumnFiltersState>(() =>
-		appliedFilters().map((filter) => ({ id: filter.key, value: values()[filter.key] })),
-	)
-	// Public row types stay unconstrained; TanStack only requires object rows.
-	type TableRow = TRow & RowData
-	const columnDefs = createMemo(() => {
-		const columns: ColumnDef<typeof features, TableRow>[] = local.filters.map((filter) => ({
-			id: filter.key,
-			accessorFn: (row) => filterValue(row, filter),
-			filterFn: (row, _id, value) => matches(row.original, filter, value),
-		}))
-		columns.push({ id: SEARCH_COLUMN, accessorFn: searchText })
-		return columns
+	// A plain memo rather than a TanStack row model, so signals read in `match` and
+	// `getSearchText` re-filter.
+	const filteredRows = createMemo(() => {
+		if (local.manualFiltering) return rows()
+		const filters = appliedFilters()
+		const words = searchWords(quickSearch())
+		return rows().filter((row) => {
+			if (!filters.every((filter) => matches(row, filter, values()[filter.key]))) return false
+			if (words.length === 0) return true
+			const text = searchText(row).toLowerCase()
+			return words.every((word) => text.includes(word))
+		})
 	})
-
-	const table = createTable<typeof features, TableRow>({
-		features,
-		get data() {
-			return rows() as TableRow[]
-		},
-		get columns() {
-			return columnDefs()
-		},
-		getRowId: (row) => String(tableProps.getRowId(row)),
-		get manualFiltering() {
-			return local.manualFiltering
-		},
-		globalFilterFn: includesAllWords,
-		getColumnCanGlobalFilter: (column) => column.id === SEARCH_COLUMN,
-		state: {
-			get columnFilters() {
-				return columnFilters()
-			},
-			get globalFilter() {
-				return quickSearch()
-			},
-		},
-	})
-
-	const filteredRows = createMemo(() => table.getRowModel().rows.map((row) => row.original))
 
 	/** Sorted row values by `select` filter. Manually filtered rows are only a subset, so these accumulate. */
 	const derivedOptions = createMemo((previous: Map<string, string[]>) => {

@@ -98,7 +98,7 @@ test('quick search filters rows and updates the results badge', () => {
 	type(search, 'sp')
 	expect(names(container)).toEqual(['Speaker', 'Spotlight'])
 	expect(tab(container, 'Results').textContent).toBe('Results2')
-	expect(onChange).toHaveBeenLastCalledWith({ q: 'sp' })
+	expect(onChange).toHaveBeenLastCalledWith({ '/': 'sp' })
 })
 
 test('filter form applies on submit and pills remove filters', () => {
@@ -155,11 +155,11 @@ function mountStored(props: Partial<FilterTableProps<Row>>): HTMLElement {
 
 test('filterStorageKey restores and saves filters but not the quick search', () => {
 	const key = 'test:filters:storage'
-	localStorage.setItem(key, JSON.stringify({ category: ['Lighting'], gone: 'x', q: 'lamp' }))
+	localStorage.setItem(key, JSON.stringify({ category: ['Lighting'], gone: 'x', '/': 'lamp' }))
 	try {
 		const container = mountStored({
 			filterStorageKey: key,
-			defaultFilterValues: { in_stock: 'true', q: 'sp' },
+			defaultFilterValues: { in_stock: 'true', '/': 'sp' },
 		})
 		expect(names(container)).toEqual(['Spotlight'])
 
@@ -175,7 +175,7 @@ test('filterStorageKey emits restored filters once when controlled', () => {
 	const key = 'test:filters:controlled'
 	localStorage.setItem(key, JSON.stringify({ category: ['Decor'] }))
 	try {
-		const [values, setValues] = createSignal<FilterTableValues>({ q: 'pl' })
+		const [values, setValues] = createSignal<FilterTableValues>({ '/': 'pl' })
 		const changes: FilterTableValues[] = []
 		const container = mountStored({
 			filterStorageKey: key,
@@ -185,7 +185,7 @@ test('filterStorageKey emits restored filters once when controlled', () => {
 				setValues(next)
 			},
 		})
-		expect(changes).toEqual([{ category: ['Decor'], q: 'pl' }])
+		expect(changes).toEqual([{ category: ['Decor'], '/': 'pl' }])
 		expect(names(container)).toEqual(['Planter'])
 	} finally {
 		localStorage.removeItem(key)
@@ -265,7 +265,7 @@ test('saved filters are applied, saved, and cleared', async () => {
 	container.querySelector<HTMLButtonElement>('.filter-table-save button[type="submit"]')?.click()
 	expect(onSavedChange).toHaveBeenLastCalledWith([
 		{ name: 'Lighting', values: { category: ['Lighting'] } },
-		{ name: 'Spotlights', values: { category: ['Lighting'], q: 'spot' } },
+		{ name: 'Spotlights', values: { category: ['Lighting'], '/': 'spot' } },
 	])
 	expect(container.querySelector('.filter-table-save')).toBeNull()
 	expect(picker.value).toBe('Spotlights')
@@ -418,13 +418,13 @@ test('quick search debounces and keeps the typed text', () => {
 
 		vi.advanceTimersByTime(50)
 		expect(onChange).toHaveBeenCalledTimes(1)
-		expect(onChange).toHaveBeenLastCalledWith({ q: 'spo' })
+		expect(onChange).toHaveBeenLastCalledWith({ '/': 'spo' })
 		expect(names(container)).toEqual(['Spotlight'])
 		expect(box.value).toBe('spo ')
 
 		type(box, 'lamp')
 		press(box, 'Enter')
-		expect(onChange).toHaveBeenLastCalledWith({ q: 'lamp' })
+		expect(onChange).toHaveBeenLastCalledWith({ '/': 'lamp' })
 		vi.advanceTimersByTime(500)
 		expect(onChange).toHaveBeenCalledTimes(2)
 	} finally {
@@ -457,7 +457,7 @@ test('manual filtering debounces by default and other changes keep a pending sea
 
 		container.querySelector<HTMLButtonElement>('.filter-table-pill')?.click()
 		expect(onChange).toHaveBeenCalledTimes(1)
-		expect(onChange).toHaveBeenLastCalledWith({ q: 'lamp' })
+		expect(onChange).toHaveBeenLastCalledWith({ '/': 'lamp' })
 		expect(search(container).value).toBe('lamp')
 
 		vi.advanceTimersByTime(500)
@@ -814,4 +814,37 @@ test('date presets apply relative ranges and leaving one keeps its days', () => 
 	expect(onChange).toHaveBeenLastCalledWith({
 		added: `${resolveFilterTableDate('-29d')}..${resolveFilterTableDate('today')}`,
 	})
+})
+
+test('signals read in match and getSearchText re-filter', () => {
+	const [minStock, setMinStock] = createSignal(0)
+	const [searchField, setSearchField] = createSignal<'name' | 'category'>('name')
+	const container = document.createElement('div')
+	document.body.append(container)
+	dispose = render(
+		() => (
+			<FilterTable
+				rows={rows}
+				columns={columns}
+				filters={[
+					{
+						key: 'stock',
+						label: 'Stock',
+						type: 'text',
+						match: (row) => row.stock >= minStock(),
+					},
+				]}
+				getRowId={(row) => row.id}
+				defaultFilterValues={{ stock: 'x', '/': 'l' }}
+				getSearchText={(row) => row[searchField()]}
+			/>
+		),
+		container,
+	)
+	expect(names(container)).toEqual(['Lamp', 'Planter', 'Spotlight'])
+	setMinStock(1)
+	expect(names(container)).toEqual(['Lamp'])
+	setSearchField('category')
+	setMinStock(0)
+	expect(names(container)).toEqual(['Lamp', 'Spotlight'])
 })
