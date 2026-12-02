@@ -43,16 +43,16 @@
   },
   "packageManager": "bun@1.4.5",
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
-    "@tabler/icons-solidjs": "~3.52.0",
+    "@biomejs/biome": "2.6.9",
+    "@tabler/icons-solidjs": "~3.55.0",
     "@types/bun": "1.4.5",
-    "@vitest/browser-playwright": "~5.1.1",
-    "playwright": "~1.65.1",
+    "@vitest/browser-playwright": "~5.1.2",
+    "playwright": "~1.65.2",
     "solid-js": "~1.9.20",
     "typescript": "~7.0.2",
-    "vite": "~8.3.8",
+    "vite": "~8.4.1",
     "vite-plugin-solid": "~2.11.17",
-    "vitest": "~5.1.1"
+    "vitest": "~5.1.2"
   },
   "peerDependencies": {
     "solid-js": "^1.9.0",

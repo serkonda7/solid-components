@@ -506,16 +506,16 @@ scroll away with the table. */
 	cursor: pointer;
 }
 
+.data-table-pagination button:disabled {
+	opacity: 0.4;
+	cursor: not-allowed;
+}
+
 .data-table-pagination button:hover:enabled {
 	background: var(
 		--data-table-customizer-hover-bg,
 		var(--surface-hover, light-dark(#f5f5f5, #292d33))
 	);
-}
-
-.data-table-pagination button:disabled {
-	opacity: 0.4;
-	cursor: not-allowed;
 }
 
 /* Combobox: text input plus an absolutely positioned listbox below it. */
@@ -578,6 +578,15 @@ scroll away with the table. */
 .combobox-control-disabled {
 	cursor: not-allowed;
 	opacity: 0.6;
+}
+
+.combobox-with-detail .combobox-input {
+	/* The `.combobox-value` overlay renders the label alongside its detail. */
+	color: transparent;
+}
+
+.combobox-with-icon .combobox-input {
+	padding-left: 1.7rem;
 }
 
 .combobox-control .combobox-input,
@@ -643,15 +652,6 @@ scroll away with the table. */
 .combobox-chip-remove:hover {
 	background: transparent;
 	opacity: 0.7;
-}
-
-.combobox-with-detail .combobox-input {
-	/* The `.combobox-value` overlay renders the label alongside its detail. */
-	color: transparent;
-}
-
-.combobox-with-icon .combobox-input {
-	padding-left: 1.7rem;
 }
 
 /* Closed-state glyph of the selected option, inside the input's left padding. */
