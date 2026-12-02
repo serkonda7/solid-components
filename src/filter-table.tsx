@@ -41,7 +41,7 @@ export type FilterTableFilterType = 'text' | 'select' | 'boolean' | 'number-rang
 export type FilterTableValue = string | string[]
 
 /**
- * Applied filters by filter key, plus the quick search under `/`. Inactive
+ * Applied filters by filter key, plus the quick search under `q`. Inactive
  * filters are omitted, so the record maps directly onto URL query params.
  */
 export type FilterTableValues = Record<string, FilterTableValue>
@@ -184,7 +184,8 @@ export interface FilterTableProps<TRow>
 	extends Omit<DataTableProps<TRow>, 'toolbar'>,
 		FilterTableOwnProps<TRow> {}
 
-const QUICK_SEARCH_KEY = '/'
+/** Reserved: no filter may use this key. */
+const QUICK_SEARCH_KEY = 'q'
 const DEFAULT_MANUAL_DEBOUNCE = 300
 const RANGE_SEPARATOR = '..'
 const collator = new Intl.Collator(undefined, { numeric: true })
@@ -277,7 +278,7 @@ function pickFilters(values: FilterTableValues, keys: readonly string[]): Filter
 	const next: FilterTableValues = {}
 	for (const key of keys) {
 		const value = values[key]
-		if (key !== QUICK_SEARCH_KEY && value !== undefined) next[key] = value
+		if (value !== undefined) next[key] = value
 	}
 	return next
 }
@@ -440,6 +441,10 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	// Read once: the key names a table, it is not expected to change.
 	const storageKey = untrack(() => local.filterStorageKey)
 	const filterKeys = () => local.filters.map((filter) => filter.key)
+	if (untrack(filterKeys).includes(QUICK_SEARCH_KEY))
+		throw new Error(
+			`FilterTable: filter key "${QUICK_SEARCH_KEY}" is reserved for the quick search`,
+		)
 	const stored = untrack(() =>
 		local.restoreFilters === false ? undefined : loadJson(storageKey, parseFilterValues),
 	)

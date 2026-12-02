@@ -172,9 +172,10 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
   `quickSearchShortcutLabel` sets the hint, hidden on `(pointer: coarse)`.
 
 ### State
-- `FilterTableValues`: `{ [filterKey]: string | string[] }`, the quick search under
-  `'/'`, inactive filters omitted (maps onto URL params). `defaultFilterValues`, or
-  `filterValues`; `onFilterValuesChange` always fires.
+- `FilterTableValues`: `{ [filterKey]: string | string[], q }`, the quick search
+  under `q` (reserved: a filter keyed `q` throws), inactive filters omitted (maps
+  onto URL params). `defaultFilterValues`, or `filterValues`;
+  `onFilterValuesChange` always fires.
 - `filterStorageKey` persists applied filters (not the quick search) in
   `localStorage` under that exact key, restored on mount instead of
   `defaultFilterValues`. Also works controlled: restored values are emitted once

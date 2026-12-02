@@ -98,7 +98,25 @@ test('quick search filters rows and updates the results badge', () => {
 	type(search, 'sp')
 	expect(names(container)).toEqual(['Speaker', 'Spotlight'])
 	expect(tab(container, 'Results').textContent).toBe('Results2')
-	expect(onChange).toHaveBeenLastCalledWith({ '/': 'sp' })
+	expect(onChange).toHaveBeenLastCalledWith({ q: 'sp' })
+})
+
+test('a filter keyed q throws', () => {
+	const container = document.createElement('div')
+	document.body.append(container)
+	expect(() =>
+		render(
+			() => (
+				<FilterTable
+					rows={rows}
+					columns={columns}
+					filters={[{ key: 'q', label: 'Name', type: 'text' }]}
+					getRowId={(row) => row.id}
+				/>
+			),
+			container,
+		),
+	).toThrow('reserved')
 })
 
 test('filter form applies on submit and pills remove filters', () => {
@@ -155,11 +173,11 @@ function mountStored(props: Partial<FilterTableProps<Row>>): HTMLElement {
 
 test('filterStorageKey restores and saves filters but not the quick search', () => {
 	const key = 'test:filters:storage'
-	localStorage.setItem(key, JSON.stringify({ category: ['Lighting'], gone: 'x', '/': 'lamp' }))
+	localStorage.setItem(key, JSON.stringify({ category: ['Lighting'], gone: 'x', q: 'lamp' }))
 	try {
 		const container = mountStored({
 			filterStorageKey: key,
-			defaultFilterValues: { in_stock: 'true', '/': 'sp' },
+			defaultFilterValues: { in_stock: 'true', q: 'sp' },
 		})
 		expect(names(container)).toEqual(['Spotlight'])
 
@@ -175,7 +193,7 @@ test('filterStorageKey emits restored filters once when controlled', () => {
 	const key = 'test:filters:controlled'
 	localStorage.setItem(key, JSON.stringify({ category: ['Decor'] }))
 	try {
-		const [values, setValues] = createSignal<FilterTableValues>({ '/': 'pl' })
+		const [values, setValues] = createSignal<FilterTableValues>({ q: 'pl' })
 		const changes: FilterTableValues[] = []
 		const container = mountStored({
 			filterStorageKey: key,
@@ -185,7 +203,7 @@ test('filterStorageKey emits restored filters once when controlled', () => {
 				setValues(next)
 			},
 		})
-		expect(changes).toEqual([{ category: ['Decor'], '/': 'pl' }])
+		expect(changes).toEqual([{ category: ['Decor'], q: 'pl' }])
 		expect(names(container)).toEqual(['Planter'])
 	} finally {
 		localStorage.removeItem(key)
@@ -265,7 +283,7 @@ test('saved filters are applied, saved, and cleared', async () => {
 	container.querySelector<HTMLButtonElement>('.filter-table-save button[type="submit"]')?.click()
 	expect(onSavedChange).toHaveBeenLastCalledWith([
 		{ name: 'Lighting', values: { category: ['Lighting'] } },
-		{ name: 'Spotlights', values: { category: ['Lighting'], '/': 'spot' } },
+		{ name: 'Spotlights', values: { category: ['Lighting'], q: 'spot' } },
 	])
 	expect(container.querySelector('.filter-table-save')).toBeNull()
 	expect(picker.value).toBe('Spotlights')
@@ -418,13 +436,13 @@ test('quick search debounces and keeps the typed text', () => {
 
 		vi.advanceTimersByTime(50)
 		expect(onChange).toHaveBeenCalledTimes(1)
-		expect(onChange).toHaveBeenLastCalledWith({ '/': 'spo' })
+		expect(onChange).toHaveBeenLastCalledWith({ q: 'spo' })
 		expect(names(container)).toEqual(['Spotlight'])
 		expect(box.value).toBe('spo ')
 
 		type(box, 'lamp')
 		press(box, 'Enter')
-		expect(onChange).toHaveBeenLastCalledWith({ '/': 'lamp' })
+		expect(onChange).toHaveBeenLastCalledWith({ q: 'lamp' })
 		vi.advanceTimersByTime(500)
 		expect(onChange).toHaveBeenCalledTimes(2)
 	} finally {
@@ -457,7 +475,7 @@ test('manual filtering debounces by default and other changes keep a pending sea
 
 		container.querySelector<HTMLButtonElement>('.filter-table-pill')?.click()
 		expect(onChange).toHaveBeenCalledTimes(1)
-		expect(onChange).toHaveBeenLastCalledWith({ '/': 'lamp' })
+		expect(onChange).toHaveBeenLastCalledWith({ q: 'lamp' })
 		expect(search(container).value).toBe('lamp')
 
 		vi.advanceTimersByTime(500)
@@ -835,7 +853,7 @@ test('signals read in match and getSearchText re-filter', () => {
 					},
 				]}
 				getRowId={(row) => row.id}
-				defaultFilterValues={{ stock: 'x', '/': 'l' }}
+				defaultFilterValues={{ stock: 'x', q: 'l' }}
 				getSearchText={(row) => row[searchField()]}
 			/>
 		),
