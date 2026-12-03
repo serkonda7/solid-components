@@ -69,7 +69,10 @@ export interface ComboboxBaseProps {
 	onAdd?: (query: string) => void
 	/** Text of the pinned add entry. Defaults to `Add`. */
 	addLabel?: string
-	/** Placeholder while closed and nothing is selected; `emptyLabel` takes precedence. */
+	/**
+	 * Placeholder while nothing is selected; defaults to `emptyLabel`. Pass `''`
+	 * for a blank input while still listing the empty entry.
+	 */
 	placeholder?: string
 	/** Placeholder while open and nothing is selected. Defaults to `Search`. */
 	searchLabel?: string
@@ -136,7 +139,8 @@ export function Combobox(props: ComboboxProps): JSX.Element {
  * the control, in front of the search input. Picking keeps the list open for
  * the next choice and leaves picked options out of it; Backspace in the empty
  * input removes the last chip. Keys otherwise work as in `Combobox`, except
- * that Tab only closes the list.
+ * that Tab adds the highlight only when it was typed or arrowed to since the
+ * last pick; otherwise it just closes the list.
  */
 export function MultiCombobox(props: MultiComboboxProps): JSX.Element {
 	const [local, rest] = splitProps(props, ['values', 'onChange'])
@@ -167,6 +171,9 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	const [open, setOpen] = createSignal(false)
 	const [query, setQuery] = createSignal('')
 	const [active, setActive] = createSignal(0)
+	// Whether the user typed or arrowed to the highlight since the last pick:
+	// a multi-select stays open after picks, so Tab only adds a chosen option.
+	let chosen = false
 	// Last pointer position over the list; cleared by keyboard navigation.
 	const [cursor, setCursor] = createSignal<{ x: number; y: number }>()
 	const isActive = createSelector(active)
@@ -234,6 +241,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		const index = choices().findIndex((o) => String(o.value) === props.value)
 		setActive(Math.max(index, 0))
 		setCursor(undefined)
+		chosen = false
 		setOpen(true)
 		void props.onOpen?.()
 	}
@@ -248,6 +256,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		if (multiple) {
 			// Stay open for the next pick; the picked option leaves the list.
 			if (option) {
+				chosen = false
 				setQuery('')
 				props.onChange?.(String(option.value))
 				setActive(Math.min(index, Math.max(count() - 1, 0)))
@@ -286,6 +295,8 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
 			e.preventDefault()
 			setCursor(undefined)
+			// Opening the list highlights nothing new; only moving within it chooses.
+			chosen = open()
 			step(e.key === 'ArrowDown' ? 1 : -1)
 			return
 		}
@@ -297,13 +308,15 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			pick(active())
 		} else if (e.key === 'Tab') {
 			// Like Enter, but focus moves on to the next field. The add entry
-			// navigates away, so Tab just closes the list there. A multi-select
-			// stays open after picks, so Tab only closes it.
-			if (multiple || (props.onAdd && active() === addIndex())) {
+			// navigates away, so Tab just closes the list there.
+			if (props.onAdd && active() === addIndex()) {
 				setOpen(false)
-			} else {
+				return
+			}
+			if (!multiple || chosen) {
 				pick(active())
 			}
+			setOpen(false)
 		} else if (e.key === 'Escape') {
 			e.preventDefault()
 			e.stopPropagation()
@@ -316,9 +329,9 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			if (values().length > 0) return undefined
 			return open() ? (props.searchLabel ?? 'Search') : props.placeholder
 		}
-		return open()
-			? (selected()?.label ?? props.emptyLabel ?? props.searchLabel ?? 'Search')
-			: (props.emptyLabel ?? props.placeholder)
+		// An explicit placeholder replaces the empty entry's label as the hint.
+		const hint = props.placeholder ?? props.emptyLabel
+		return open() ? (selected()?.label ?? hint ?? props.searchLabel ?? 'Search') : hint
 	}
 
 	function optionRow(option: ComboboxOption, index: () => number): JSX.Element {
@@ -412,6 +425,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 				show()
 				setQuery(text)
 				setActive(0)
+				chosen = text.trim() !== ''
 			}}
 			onKeyDown={onKeyDown}
 			onBlur={() => setOpen(false)}

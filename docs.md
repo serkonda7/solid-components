@@ -197,6 +197,8 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 `savedFiltersLabel`, `saveLabel`, `saveNameLabel`, `cancelLabel`,
 `clearSavedFilterLabel`, `saveLayoutChoiceLabel`, `noLayoutLabel`, `removeLabel`,
 `isLabel`, `isNotLabel`, `noneLabel`, `customLabel`, `conditionLabel`.
+Unset fields stay blank unless the filter has a `placeholder`; `anyLabel` (`Any`)
+only names the boolean list's clearing entry.
 
 ## Combobox
 
@@ -224,14 +226,16 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
   beside the list while highlighted, `aria-hidden`. `previewAtCursor` shows it at
   the mouse instead.
 - Also `required`, `disabled`. The value is mirrored in the input's `data-value`.
-- Texts: `placeholder`, `searchLabel` (`Search`), `noMatchesLabel`
+- Texts: `placeholder` (defaults to `emptyLabel`; `''` blanks the input but keeps
+  the empty entry), `searchLabel` (`Search`), `noMatchesLabel`
   (`No matching objects`), `addLabel` (`Add`).
 
 ### MultiCombobox
 
 `Combobox` props minus `value`/`emptyLabel`, plus `values: string[]` and
 `onChange(values)`. Picks become removable chips and leave the list, which stays
-open. Backspace in the empty search removes the last chip.
+open. Backspace in the empty search removes the last chip. Tab adds the highlighted
+option only if it was typed or arrowed to since the last pick, then closes the list.
 
 - `sortable`: chips can be dragged to reorder.
 - `chipStart(value, index)`: content at the start of each chip.

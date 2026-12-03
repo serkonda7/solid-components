@@ -1,7 +1,7 @@
 import { createSignal } from 'solid-js'
 import { render } from 'solid-js/web'
 import { afterEach, expect, test, vi } from 'vitest'
-import { Combobox, type ComboboxOption } from '.'
+import { Combobox, type ComboboxOption, MultiCombobox } from '.'
 import './styles.css'
 
 const options: ComboboxOption[] = [
@@ -104,6 +104,45 @@ test('Tab picks the active option without blocking focus movement', () => {
 	expect(tab.defaultPrevented).toBe(false)
 	expect(value()).toBe('1')
 	expect(input.getAttribute('aria-expanded')).toBe('false')
+})
+
+test('MultiCombobox: Tab adds only a typed or arrowed-to option', () => {
+	const container = document.createElement('div')
+	document.body.append(container)
+	const [values, setValues] = createSignal<string[]>([])
+	dispose = render(
+		() => <MultiCombobox id="multi" values={values()} onChange={setValues} options={options} />,
+		container,
+	)
+	const input = container.querySelector<HTMLInputElement>('input')
+	if (!input) throw new Error('No combobox input')
+
+	// Merely opening, by click or arrow key, chooses nothing.
+	input.click()
+	press(input, 'Tab')
+	expect(values()).toEqual([])
+	expect(input.getAttribute('aria-expanded')).toBe('false')
+	press(input, 'ArrowDown')
+	press(input, 'Tab')
+	expect(values()).toEqual([])
+
+	type(input, 'gam')
+	const tab = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true })
+	input.dispatchEvent(tab)
+	expect(tab.defaultPrevented).toBe(false)
+	expect(values()).toEqual(['3'])
+	expect(input.getAttribute('aria-expanded')).toBe('false')
+
+	press(input, 'ArrowDown')
+	press(input, 'ArrowDown')
+	press(input, 'Tab')
+	expect(values()).toEqual(['3', '2'])
+
+	// After a pick the list stays open on the next option, which Tab leaves alone.
+	type(input, 'alp')
+	press(input, 'Enter')
+	press(input, 'Tab')
+	expect(values()).toEqual(['3', '2', '1'])
 })
 
 test('preview follows the highlighted option while the list is open', () => {

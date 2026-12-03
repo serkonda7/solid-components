@@ -783,7 +783,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 				values={selected().map(plain)}
 				onChange={(values) => store(values, excluding())}
 				options={options(filter)}
-				placeholder={filter.placeholder ?? anyLabel()}
+				placeholder={filter.placeholder}
 				removeLabel={(label) => `${local.removeLabel ?? 'Remove'} ${label}`}
 			/>
 		)
@@ -917,6 +917,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 					value={asText(draftValue(filter.key))}
 					onChange={(value) => setDraftValue(filter.key, value)}
 					emptyLabel={anyLabel()}
+					placeholder={filter.placeholder ?? ''}
 					options={[
 						{ value: 'true', label: yesLabel() },
 						{ value: 'false', label: noLabel() },

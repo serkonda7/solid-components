@@ -153,6 +153,22 @@ test('filter form applies on submit and pills remove filters', () => {
 	expect(container.querySelector('.filter-table-pills')).toBeNull()
 })
 
+test('Tab picks the typed filter choice and moves on', () => {
+	const container = mount()
+	tab(container, 'Filters').click()
+	const category = input(container, 'Category')
+	expect(category.placeholder).toBe('')
+	expect(input(container, 'In stock').placeholder).toBe('')
+	type(category, 'light')
+	press(category, 'Tab')
+	const stock = input(container, 'In stock')
+	type(stock, 'yes')
+	press(stock, 'Tab')
+
+	container.querySelector<HTMLButtonElement>('button[type="submit"]')?.click()
+	expect(names(container)).toEqual(['Lamp'])
+})
+
 function mountStored(props: Partial<FilterTableProps<Row>>): HTMLElement {
 	const container = document.createElement('div')
 	document.body.append(container)
