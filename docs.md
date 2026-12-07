@@ -170,6 +170,9 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 - `/` focuses it unless typing elsewhere or a dialog is open; Escape in the empty
   input leaves. `quickSearchShortcut` changes the key (`false` disables);
   `quickSearchShortcutLabel` sets the hint, hidden on `(pointer: coarse)`.
+- Tab in it jumps to the first focusable element in the rows, skipping the
+  toolbar and header controls (Shift+Tab reaches them); with `manualFiltering`
+  it waits for the rows of a search still loading.
 
 ### State
 - `FilterTableValues`: `{ [filterKey]: string | string[], q }`, the quick search

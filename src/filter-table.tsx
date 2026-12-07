@@ -486,6 +486,8 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	// The input's text, which runs ahead of the applied search while debouncing.
 	const [searchInput, setSearchInput] = createSignal(quickSearch())
 	let searchTimer: ReturnType<typeof setTimeout> | undefined
+	// Set while a Tab from the quick search waits for server-filtered rows.
+	let focusRowOnLoad = false
 
 	function cancelSearch(): void {
 		clearTimeout(searchTimer)
@@ -504,6 +506,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	}
 
 	function onSearchInput(text: string): void {
+		focusRowOnLoad = false
 		setSearchInput(text)
 		cancelSearch()
 		const delay =
@@ -950,6 +953,45 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 
 	onMount(() => listenOnDocument('keydown', onKeyDown))
 
+	/** Focuses the first focusable element in the rows; false without one. */
+	function focusFirstRow(): boolean {
+		const target = searchBox
+			?.closest('.data-table-wrap')
+			?.querySelector<HTMLElement>(`.data-table > tbody :is(${FOCUSABLE})`)
+		target?.focus()
+		return target !== undefined && target !== null
+	}
+
+	const tableLoading = () => read(tableProps.loading ?? false)
+
+	createEffect(
+		on(
+			[filteredRows, tableLoading],
+			() => {
+				if (!focusRowOnLoad || tableLoading()) return
+				focusRowOnLoad = false
+				if (document.activeElement === searchBox) focusFirstRow()
+			},
+			{ defer: true },
+		),
+	)
+
+	/**
+	 * Tab from the quick search skips the toolbar and header controls to the
+	 * first focusable element in the rows; without one, Tab moves on as usual.
+	 * With `manualFiltering`, it waits for the rows of a search still loading.
+	 */
+	function tabToFirstRow(e: KeyboardEvent): void {
+		const before = quickSearch()
+		flushSearch()
+		if (local.manualFiltering && (quickSearch() !== before || tableLoading())) {
+			e.preventDefault()
+			focusRowOnLoad = true
+			return
+		}
+		if (focusFirstRow()) e.preventDefault()
+	}
+
 	function quickSearchBox(): JSX.Element {
 		return (
 			<div class="filter-table-search">
@@ -966,6 +1008,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 					onKeyDown={(e) => {
 						if (e.key === 'Enter') flushSearch()
 						if (e.key === 'Escape' && !searchInput()) e.currentTarget.blur()
+						if (e.key === 'Tab' && !e.shiftKey) tabToFirstRow(e)
 					}}
 				/>
 				<Show when={!searchInput() && shortcut()}>
@@ -1211,6 +1254,9 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 		</div>
 	)
 }
+
+const FOCUSABLE =
+	'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 /** Whether keys typed at `target` go into a field rather than the page. */
 function isEditable(target: EventTarget | null): boolean {
