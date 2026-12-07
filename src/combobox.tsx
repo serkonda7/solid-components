@@ -93,6 +93,11 @@ export interface ComboboxProps extends ComboboxBaseProps {
 	onChange?: (value: string) => void
 	/** Label of the empty (`''`) first entry; omit for no empty choice. */
 	emptyLabel?: string
+	/**
+	 * Any text is the value; the options are suggestions. Typing calls
+	 * `onChange` with the text, picking a suggestion with its value.
+	 */
+	freeText?: boolean
 }
 
 export interface MultiComboboxProps extends ComboboxBaseProps {
@@ -118,6 +123,7 @@ interface ComboboxCoreProps extends ComboboxBaseProps {
 	onRemove?: (value: string) => void
 	onReorder?: (values: string[]) => void
 	emptyLabel?: string
+	freeText?: boolean
 	removeLabel?: (label: string) => string
 	sortable?: boolean
 	chipStart?: (value: string, index: number) => JSX.Element
@@ -128,7 +134,8 @@ interface ComboboxCoreProps extends ComboboxBaseProps {
  * A text combobox: typing filters the options by label and detail, arrow keys
  * move the highlight (wrapping around), Enter picks it, Tab picks it and moves
  * focus on, Escape closes. The input shows the selected label while closed;
- * the value sits in `data-value`.
+ * the value sits in `data-value`. With `freeText`, the typed text is the
+ * value and nothing is highlighted until arrowed to, so Enter keeps the text.
  */
 export function Combobox(props: ComboboxProps): JSX.Element {
 	return ComboboxCore(props)
@@ -162,6 +169,7 @@ export function MultiCombobox(props: MultiComboboxProps): JSX.Element {
 function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	// Fixed per instance: the two modes render different markup.
 	const multiple = props.multiple === true
+	const freeText = !multiple && props.freeText === true
 	let input: HTMLInputElement | undefined
 	let list: HTMLDivElement | undefined
 	const fallbackId = createUniqueId()
@@ -170,7 +178,10 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	const optionId = (index: number): string => `${id()}-option-${index}`
 	const [open, setOpen] = createSignal(false)
 	const [query, setQuery] = createSignal('')
+	// -1: nothing highlighted (free text before arrowing).
 	const [active, setActive] = createSignal(0)
+	// Free text: the list filters only once the user typed since opening.
+	const [typed, setTyped] = createSignal(false)
 	// Whether the user typed or arrowed to the highlight since the last pick:
 	// a multi-select stays open after picks, so Tab only adds a chosen option.
 	let chosen = false
@@ -188,7 +199,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			const picked = new Set(values())
 			return props.options.filter((o) => !picked.has(String(o.value)))
 		}
-		return props.emptyLabel === undefined
+		return props.emptyLabel === undefined || freeText
 			? props.options
 			: [{ value: '', label: props.emptyLabel }, ...props.options]
 	})
@@ -198,7 +209,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	)
 	const optionOf = (value: string): ComboboxOption | undefined => optionsByValue().get(value)
 	const filtered = createMemo((): ComboboxOption[] => {
-		const needle = query().trim().toLowerCase()
+		const needle = freeText && !typed() ? '' : query().trim().toLowerCase()
 		return needle === ''
 			? choices()
 			: choices().filter(
@@ -216,6 +227,8 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	// The add entry follows the filtered options in the arrow-key cycle.
 	const addIndex = (): number => filtered().length
 	const count = (): number => filtered().length + (props.onAdd ? 1 : 0)
+	// Free text needs no "no matches" note: any text is fine.
+	const listShown = (): boolean => open() && (!freeText || count() > 0)
 	const editable = (): boolean => !props.disabled && props.onChange !== undefined
 	// The add entry has no option, so it never has a preview.
 	const activePreview = (): Component | undefined => filtered()[active()]?.preview
@@ -237,9 +250,10 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		if (open() || !editable()) {
 			return
 		}
-		setQuery('')
+		setQuery(freeText ? props.value : '')
+		setTyped(false)
 		const index = choices().findIndex((o) => String(o.value) === props.value)
-		setActive(Math.max(index, 0))
+		setActive(freeText ? index : Math.max(index, 0))
 		setCursor(undefined)
 		chosen = false
 		setOpen(true)
@@ -279,7 +293,9 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		if (!open()) {
 			show()
 		} else if (total > 0) {
-			setActive(wrapIndex(active() + delta, total))
+			// From no highlight, down starts at the first entry, up at the last.
+			const from = active() < 0 ? (delta > 0 ? -1 : 0) : active()
+			setActive(wrapIndex(from + delta, total))
 		}
 	}
 
@@ -304,9 +320,18 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			return
 		}
 		if (e.key === 'Enter') {
+			if (active() < 0) {
+				// Free text without a highlight: keep the text, let the form submit.
+				setOpen(false)
+				return
+			}
 			e.preventDefault()
 			pick(active())
 		} else if (e.key === 'Tab') {
+			if (active() < 0) {
+				setOpen(false)
+				return
+			}
 			// Like Enter, but focus moves on to the next field. The add entry
 			// navigates away, so Tab just closes the list there.
 			if (props.onAdd && active() === addIndex()) {
@@ -328,6 +353,9 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		if (multiple) {
 			if (values().length > 0) return undefined
 			return open() ? (props.searchLabel ?? 'Search') : props.placeholder
+		}
+		if (freeText) {
+			return props.placeholder
 		}
 		// An explicit placeholder replaces the empty entry's label as the hint.
 		const hint = props.placeholder ?? props.emptyLabel
@@ -404,10 +432,12 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			ref={input}
 			class="combobox-input"
 			role="combobox"
-			aria-expanded={open()}
+			aria-expanded={listShown()}
 			aria-controls={listId()}
 			aria-autocomplete="list"
-			aria-activedescendant={open() && count() > 0 ? optionId(active()) : undefined}
+			aria-activedescendant={
+				listShown() && active() >= 0 && count() > 0 ? optionId(active()) : undefined
+			}
 			aria-label={props.ariaLabel}
 			aria-describedby={props.describedBy}
 			autocomplete="off"
@@ -417,15 +447,29 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			readOnly={props.onChange === undefined}
 			data-value={multiple ? undefined : props.value}
 			placeholder={placeholder()}
-			value={open() ? query() : multiple ? '' : (selected()?.label ?? '')}
+			value={
+				open()
+					? query()
+					: multiple
+						? ''
+						: freeText
+							? (selected()?.label ?? props.value)
+							: (selected()?.label ?? '')
+			}
 			onClick={show}
 			onInput={(e) => {
 				// Read first: opening resets the bound input value to the empty query.
 				const text = e.currentTarget.value
 				show()
 				setQuery(text)
-				setActive(0)
 				chosen = text.trim() !== ''
+				if (freeText) {
+					setTyped(true)
+					setActive(-1)
+					props.onChange?.(text)
+					return
+				}
+				setActive(0)
 			}}
 			onKeyDown={onKeyDown}
 			onBlur={() => setOpen(false)}
@@ -650,7 +694,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 				</span>
 			</Show>
 			<IconChevronDown class="combobox-chevron" size={16} aria-hidden="true" />
-			<Show when={open()}>{listbox()}</Show>
+			<Show when={listShown()}>{listbox()}</Show>
 			<Show when={open() && activePreview()}>
 				{(preview) => (
 					<div

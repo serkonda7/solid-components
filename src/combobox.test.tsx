@@ -188,3 +188,45 @@ test('previewAtCursor floats the preview at the mouse until the keyboard takes o
 	expect(preview()?.classList.contains('combobox-preview-cursor')).toBe(false)
 	expect(getComputedStyle(preview() as HTMLElement).position).toBe('absolute')
 })
+
+function mountFreeText(): { input: HTMLInputElement; value: () => string } {
+	const container = document.createElement('div')
+	document.body.append(container)
+	const [value, setValue] = createSignal('Delta')
+	dispose = render(
+		() => (
+			<Combobox
+				id="free"
+				value={value()}
+				onChange={setValue}
+				options={options.map((o) => ({ value: o.label, label: o.label }))}
+				freeText
+			/>
+		),
+		container,
+	)
+	const input = container.querySelector<HTMLInputElement>('input')
+	if (!input) throw new Error('No combobox input')
+	return { input, value }
+}
+
+test('free text keeps typed text and offers suggestions', () => {
+	const { input, value } = mountFreeText()
+	expect(input.value).toBe('Delta')
+	input.click()
+	// Opening shows every suggestion, not just matches of the current value.
+	expect(document.querySelectorAll('[role="option"]')).toHaveLength(3)
+	type(input, 'Epsilon')
+	expect(value()).toBe('Epsilon')
+	expect(document.querySelector('[role="listbox"]')).toBeNull()
+	type(input, 'et')
+	expect(document.querySelectorAll('[role="option"]')).toHaveLength(1)
+	press(input, 'Enter')
+	expect(value()).toBe('et')
+	input.click()
+	type(input, 'ga')
+	press(input, 'ArrowDown')
+	press(input, 'Enter')
+	expect(value()).toBe('Gamma')
+	expect(input.value).toBe('Gamma')
+})

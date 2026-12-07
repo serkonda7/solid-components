@@ -229,6 +229,10 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
 - Texts: `placeholder` (defaults to `emptyLabel`; `''` blanks the input but keeps
   the empty entry), `searchLabel` (`Search`), `noMatchesLabel`
   (`No matching objects`), `addLabel` (`Add`).
+- `freeText`: any text is the value, the options are suggestions. Typing calls
+  `onChange(text)`; the list filters by the typed text and hides when nothing
+  matches. Nothing is highlighted until arrowed to, so Enter and Tab keep the text.
+  `emptyLabel` is ignored.
 
 ### MultiCombobox
 
