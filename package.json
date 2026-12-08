@@ -34,6 +34,7 @@
     "typecheck": "bun check",
     "test": "vitest run",
     "examples": "vite --config examples/vite.config.ts",
+    "examples:build": "vite build --config examples/vite.config.ts",
     "build:dev": "bun run scripts/build.ts --dev",
     "build": "bun run typecheck && bun run scripts/build.ts --prod",
     "prepack": "bun run build"
