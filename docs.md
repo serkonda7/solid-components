@@ -287,7 +287,9 @@ form submission via `name`, generated if omitted).
 />
 ```
 
-- Options: `icon`, `iconOnly` (label becomes `aria-label` and `title`), `disabled`.
+- Options: `icon`, `iconOnly` (label becomes `aria-label` and `title`), `badge`
+  (count or tag after the label, e.g. `badge: 12`; part of the accessible name;
+  styled via `--segmented-control-badge-bg` / `-color`), `disabled`.
   Group: `ariaLabel` or `labelledBy`, `disabled`.
 - A `value` matching no option selects none.
 - Overflow scrolls horizontally. `layout="grid"` instead wraps equal columns of at

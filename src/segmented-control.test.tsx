@@ -110,6 +110,34 @@ test('icon-only options keep the label as accessible name', () => {
 	expect(container.querySelector('input')?.getAttribute('aria-label')).toBe('Grid')
 })
 
+test('shows a badge after the label, also 0', () => {
+	const container = document.createElement('div')
+	document.body.append(container)
+	const Icon = () => <svg class="test-icon" />
+	dispose = render(
+		() => (
+			<SegmentedControl
+				options={[
+					{ value: 'open', label: 'Open', badge: 0 },
+					{ value: 'grid', label: 'Grid', icon: Icon, iconOnly: true, badge: 3 },
+					{ value: 'list', label: 'List' },
+				]}
+				value="open"
+				onChange={() => {}}
+			/>
+		),
+		container,
+	)
+	const segments = [...container.querySelectorAll('.segmented-control-segment')]
+	expect(segments.map((s) => s.querySelector('.segmented-control-badge')?.textContent)).toEqual([
+		'0',
+		'3',
+		undefined,
+	])
+	const inputs = [...container.querySelectorAll('input')]
+	expect(inputs[1]?.getAttribute('aria-label')).toBe('Grid (3)')
+})
+
 test('scrolls instead of overflowing a narrow container', () => {
 	const container = document.createElement('div')
 	container.style.width = '150px'

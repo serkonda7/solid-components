@@ -3,6 +3,11 @@ import { createUniqueId, For, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { cx } from './utils'
 
+/** Accessible name of an icon-only segment: label plus badge. */
+function iconOnlyName(option: SegmentedControlOption): string {
+	return option.badge == null ? option.label : `${option.label} (${option.badge})`
+}
+
 /** True when `el` cuts its text off (ellipsis). */
 function isTruncated(el: Element): boolean {
 	return el.scrollWidth > el.clientWidth
@@ -16,6 +21,8 @@ export interface SegmentedControlOption<T extends string = string> {
 	icon?: Component<{ size?: number }>
 	/** Shows only the icon; `label` stays the accessible name. Needs `icon`. */
 	iconOnly?: boolean
+	/** Small count or tag after the label, e.g. the number of matching items. */
+	badge?: string | number
 	disabled?: boolean
 }
 
@@ -75,7 +82,7 @@ export function SegmentedControl<T extends string = string>(
 				{(option) => (
 					<label
 						class="segmented-control-option"
-						title={option.iconOnly && option.icon ? option.label : undefined}
+						title={option.iconOnly && option.icon ? iconOnlyName(option) : undefined}
 						// A label cut off by a narrow grid column shows its full text as tooltip.
 						onMouseEnter={(e) => {
 							const text = e.currentTarget.querySelector('.segmented-control-label')
@@ -89,7 +96,9 @@ export function SegmentedControl<T extends string = string>(
 							value={option.value}
 							checked={props.value === option.value}
 							disabled={props.disabled || option.disabled}
-							aria-label={option.iconOnly && option.icon ? option.label : undefined}
+							aria-label={
+								option.iconOnly && option.icon ? iconOnlyName(option) : undefined
+							}
 							onChange={() => {
 								props.onChange(option.value)
 								syncChecked()
@@ -101,6 +110,14 @@ export function SegmentedControl<T extends string = string>(
 							</Show>
 							<Show when={!(option.iconOnly && option.icon)}>
 								<span class="segmented-control-label">{option.label}</span>
+							</Show>
+							<Show when={option.badge != null}>
+								<span
+									class="segmented-control-badge"
+									aria-hidden={option.iconOnly && option.icon ? true : undefined}
+								>
+									{option.badge}
+								</span>
 							</Show>
 						</span>
 					</label>

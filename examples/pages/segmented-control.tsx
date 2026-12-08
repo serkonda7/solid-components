@@ -16,6 +16,7 @@ export function SegmentedControlExample() {
 	const [period, setPeriod] = createSignal<'day' | 'week' | 'month' | 'year'>('week')
 	const [view, setView] = createSignal<'list' | 'grid' | 'table'>('list')
 	const [weekday, setWeekday] = createSignal('wed')
+	const [status, setStatus] = createSignal<'all' | 'open' | 'done'>('open')
 
 	return (
 		<>
@@ -44,8 +45,19 @@ export function SegmentedControlExample() {
 					value={view()}
 					onChange={setView}
 				/>
+				<SegmentedControl
+					ariaLabel="Status"
+					options={[
+						{ value: 'all', label: 'All', badge: 12 },
+						{ value: 'open', label: 'Open', badge: 5 },
+						{ value: 'done', label: 'Done', badge: 7 },
+					]}
+					value={status()}
+					onChange={setStatus}
+				/>
 				<p>
-					Period: <code>{period()}</code>, view: <code>{view()}</code>
+					Period: <code>{period()}</code>, view: <code>{view()}</code>, status:{' '}
+					<code>{status()}</code>
 				</p>
 
 				<h2>Narrow container</h2>
