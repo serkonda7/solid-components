@@ -44,14 +44,14 @@
   },
   "packageManager": "bun@1.4.5",
   "devDependencies": {
-    "@biomejs/biome": "2.6.9",
-    "@tabler/icons-solidjs": "~3.55.0",
+    "@biomejs/biome": "2.6.10",
+    "@tabler/icons-solidjs": "~3.56.0",
     "@types/bun": "1.4.5",
     "@vitest/browser-playwright": "~5.1.2",
     "playwright": "~1.65.2",
     "solid-js": "~1.9.20",
     "typescript": "~7.0.2",
-    "vite": "~8.4.1",
+    "vite": "~8.4.2",
     "vite-plugin-solid": "~2.11.17",
     "vitest": "~5.1.2"
   },
