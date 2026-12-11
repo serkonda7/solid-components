@@ -66,6 +66,15 @@ export interface DataTableColumn<TRow> {
 	/** Maximum column width: a number (px) or any CSS length. */
 	maxWidth?: number | string
 	ariaLabel?: string
+	/** Header content in place of `label`, which still names the column elsewhere. */
+	header?: () => JSX.Element
+	/**
+	 * Header group key: adjacent visible columns with the same key share a cell
+	 * in a header row above theirs, labeled by `headerGroupLabel`.
+	 */
+	headerGroup?: string
+	/** Footer cell content; the footer row shows when any column has one. */
+	footer?: () => JSX.Element
 	getValue?: (row: TRow) => JSX.Element
 	/** Whether the column is visible by default when the column customizer is used. Defaults to `true`. */
 	defaultVisible?: boolean
@@ -200,7 +209,17 @@ export interface DataTableProps<TRow> {
 	groupOrder?: string[] | Accessor<string[]>
 	/** Whether a group starts expanded. Defaults to expanded. */
 	defaultGroupOpen?: (key: string, rows: TRow[]) => boolean
+	/** Content of a header group cell (see `column.headerGroup`). Defaults to the key. */
+	headerGroupLabel?: (key: string) => JSX.Element
 	class?: string
+}
+
+/** A cell of the header group row: a run of columns with the same group key, or none. */
+interface HeaderGroupSpan {
+	key: string | undefined
+	span: number
+	/** Key of the run's first column, which identifies the cell across renders. */
+	id: string
 }
 
 const MIN_COLUMN_WIDTH = 40
@@ -392,6 +411,24 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 		columns.flatMap((column) => columnsByKey().get(column.id) ?? [])
 	const orderedColumns = createMemo(() => toDataColumns(table.getAllLeafColumns()))
 	const visibleColumns = createMemo(() => toDataColumns(table.getVisibleLeafColumns()))
+	/** Header group cells over the visible columns; empty when no column has a group. */
+	const headerGroups = createMemo((): HeaderGroupSpan[] => {
+		const columns = visibleColumns()
+		if (!columns.some((column) => column.headerGroup !== undefined)) return []
+		const spans: HeaderGroupSpan[] = []
+		for (const column of columns) {
+			const last = spans.at(-1)
+			if (last && column.headerGroup !== undefined && last.key === column.headerGroup) {
+				last.span += 1
+			} else {
+				spans.push({ key: column.headerGroup, span: 1, id: column.key })
+			}
+		}
+		return spans
+	})
+	const hasFooter = createMemo(() =>
+		visibleColumns().some((column) => column.footer !== undefined),
+	)
 	// Rows are keyed by the consumer's objects so their DOM survives new `rows` arrays.
 	const sortedRows = createMemo(() => table.getRowModel().rows.map((row) => row.original))
 	/** Sorted rows per group key, in `groupOrder` and then first-row order. */
@@ -522,7 +559,11 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 		probe.classList.remove('data-table-resized')
 		probe.style.cssText = 'position:absolute;visibility:hidden;width:max-content;max-width:none'
 		for (const row of tableRef.rows) {
-			if (row.classList.contains('data-table-group-row')) continue
+			if (
+				row.classList.contains('data-table-group-row') ||
+				row.classList.contains('data-table-header-group-row')
+			)
+				continue
 			const cell = row.cells[index]?.cloneNode(true) as HTMLTableCellElement | undefined
 			if (!cell) continue
 			cell.removeAttribute('style')
@@ -1082,6 +1123,66 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 		)
 	}
 
+	function headerContent(column: DataTableColumn<TRow>): JSX.Element {
+		return column.header ? column.header() : column.label
+	}
+
+	/** Trailing header cells (actions, filler) of a header row. */
+	function headerTail(actions: () => JSX.Element): JSX.Element {
+		return (
+			<>
+				<Show when={props.rowActions}>
+					<th class="data-table-actions" style={actionsStyle()}>
+						{actions()}
+					</th>
+				</Show>
+				<Show when={resized()}>
+					{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: an empty header cell, nothing focusable */}
+					<th class="data-table-filler" aria-hidden="true" />
+				</Show>
+			</>
+		)
+	}
+
+	function headerGroupRow(): JSX.Element {
+		return (
+			<tr class="data-table-header-group-row">
+				<For each={headerGroups()}>
+					{(group) => (
+						<Show
+							when={group.key}
+							fallback={
+								<th class="data-table-header-group-empty" colSpan={group.span} />
+							}
+						>
+							{(key) => (
+								<th
+									class="data-table-header-group"
+									colSpan={group.span}
+									scope="colgroup"
+								>
+									{props.headerGroupLabel ? props.headerGroupLabel(key()) : key()}
+								</th>
+							)}
+						</Show>
+					)}
+				</For>
+				{headerTail(() => null)}
+			</tr>
+		)
+	}
+
+	function footerRow(): JSX.Element {
+		return (
+			<tr>
+				{rowCells(
+					(column) => column.footer?.() ?? null,
+					() => null,
+				)}
+			</tr>
+		)
+	}
+
 	function headerCell(column: DataTableColumn<TRow>): JSX.Element {
 		return (
 			<th
@@ -1090,13 +1191,13 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 				style={columnStyle(column, widths()[column.key])}
 				aria-sort={ariaSort(column)}
 			>
-				<Show when={isSortable(column)} fallback={column.label}>
+				<Show when={isSortable(column)} fallback={headerContent(column)}>
 					<button
 						type="button"
 						class="data-table-sort"
 						onClick={() => table.getColumn(column.key)?.toggleSorting()}
 					>
-						{column.label}
+						{headerContent(column)}
 						<span class="data-table-sort-indicator" aria-hidden="true">
 							{sortIndicator(column)}
 						</span>
@@ -1293,18 +1394,25 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 					aria-busy={loading()}
 					style={resized() ? { width: `${tableWidth()}px` } : undefined}
 				>
+					{/* Fixed layout takes widths from the first row, which a header group row spans. */}
+					<Show when={resized() && headerGroups().length > 0}>
+						<colgroup>
+							<For each={visibleColumns()}>
+								{(column) => (
+									<col style={columnStyle(column, widths()[column.key])} />
+								)}
+							</For>
+							<Show when={props.rowActions}>
+								<col style={actionsStyle()} />
+							</Show>
+							<col />
+						</colgroup>
+					</Show>
 					<thead>
+						<Show when={headerGroups().length > 0}>{headerGroupRow()}</Show>
 						<tr>
 							<For each={visibleColumns()}>{headerCell}</For>
-							<Show when={props.rowActions}>
-								<th class="data-table-actions" style={actionsStyle()}>
-									{props.actionsLabel ?? 'Actions'}
-								</th>
-							</Show>
-							<Show when={resized()}>
-								{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: an empty header cell, nothing focusable */}
-								<th class="data-table-filler" aria-hidden="true" />
-							</Show>
+							{headerTail(() => props.actionsLabel ?? 'Actions')}
 						</tr>
 					</thead>
 					<Show when={props.groupBy}>
@@ -1324,6 +1432,9 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 							</For>
 						</Show>
 					</tbody>
+					<Show when={hasFooter()}>
+						<tfoot>{footerRow()}</tfoot>
+					</Show>
 				</table>
 			</div>
 			<Show when={loading()}>

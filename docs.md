@@ -23,6 +23,14 @@ Doesn't fetch or navigate. Reactive props accept `T | Accessor<T>`. Cell content
 
 - Columns: `ariaLabel` (customizer and resize handle name), `class` (on `th` and
   `td`), `width`/`minWidth`/`maxWidth` (px number or CSS length).
+- Column `header()` replaces `label` in the header cell (e.g. an icon or `title`);
+  `label` still names the column in the customizer and to assistive technology.
+- Header groups: adjacent visible columns with the same `headerGroup` key share a
+  cell (`.data-table-header-group`) in a row above theirs (`.data-table-header-group-row`),
+  showing `headerGroupLabel(key)` (default: the key). Columns without a key get an
+  empty cell (`.data-table-header-group-empty`). With `stickyHeader`, only the
+  column header row sticks.
+- Footer: a `<tfoot>` row shows when any visible column has `footer()`.
 - `rowActions(row)` adds a trailing actions column (`actionsLabel`: `Actions`).
 - `toolbar` renders before the "Columns" button.
 - Empty state: `emptyContent` (`No results.`) when not loading and `empty`

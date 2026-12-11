@@ -34,6 +34,18 @@
 	padding: 8px 16px;
 }
 
+.data-table .numeric {
+	text-align: right;
+}
+
+.data-table th.data-table-header-group {
+	text-align: center;
+}
+
+.data-table tfoot td {
+	font-weight: 600;
+}
+
 .table-message {
 	padding: 16px;
 	text-align: center;

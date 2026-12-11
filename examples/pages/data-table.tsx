@@ -34,6 +34,38 @@ const minimalColumns: DataTableColumn<Product>[] = [
 	{ key: 'stock', label: 'Stock', getValue: (product) => product.stock },
 ]
 
+/** Units sold per quarter, by product id. */
+const sales: Record<number, number[]> = {
+	1: [120, 95, 140, 180],
+	2: [60, 72, 58, 81],
+	3: [30, 44, 0, 12],
+}
+const quarters = ['Q1', 'Q2', 'Q3', 'Q4']
+const sold = (product: Product, quarter: number) => sales[product.id]?.[quarter] ?? 0
+
+const salesColumns: DataTableColumn<Product>[] = [
+	{
+		key: 'name',
+		label: 'Product',
+		sortable: true,
+		getValue: (product) => product.name,
+		footer: () => 'Total',
+	},
+	...quarters.map(
+		(quarter, index): DataTableColumn<Product> => ({
+			key: quarter,
+			label: `${index < 2 ? 'H1' : 'H2'} ${quarter}`,
+			header: () => <span title={`Units sold in ${quarter}`}>{quarter}</span>,
+			headerGroup: index < 2 ? 'H1' : 'H2',
+			class: 'numeric',
+			sortable: true,
+			sortValue: (product) => sold(product, index),
+			getValue: (product) => sold(product, index),
+			footer: () => products.reduce((sum, product) => sum + sold(product, index), 0),
+		}),
+	),
+]
+
 /** Stands in for a backend: `rows` is only ever the requested page. */
 function fetchDevices(sort: DataTableSort | undefined, page: number, pageSize: number) {
 	const direction = sort?.direction === 'desc' ? -1 : 1
@@ -104,7 +136,7 @@ export function DataTableExample() {
 	return (
 		<>
 			<h1>DataTable example</h1>
-			<p>Sorting, custom cells, actions, loading, and empty states.</p>
+			<p>Sorting, custom cells, actions, loading, empty states, and header groups.</p>
 
 			<div class="actions">
 				<button type="button" onClick={() => setLoading((value) => !value)}>
@@ -155,6 +187,24 @@ export function DataTableExample() {
 
 			<section class="table-card">
 				<ServerSideTable />
+			</section>
+
+			<h2>Header groups and footer</h2>
+			<p>
+				Columns sharing a <code>headerGroup</code> get a cell above theirs;{' '}
+				<code>header</code> replaces a label with custom content and <code>footer</code>{' '}
+				adds a totals row.
+			</p>
+
+			<section class="table-card">
+				<DataTable
+					rows={products}
+					columns={salesColumns}
+					getRowId={(product) => product.id}
+					headerGroupLabel={(key) => (key === 'H1' ? 'First half' : 'Second half')}
+					resizableColumns
+					columnLines
+				/>
 			</section>
 
 			<h2>Minimal</h2>

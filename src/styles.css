@@ -226,6 +226,10 @@
 		);
 }
 
+.data-table-header-group {
+	text-align: center;
+}
+
 .data-table tbody tr:hover {
 	background: var(
 		--data-table-row-hover-bg,
@@ -346,6 +350,12 @@ scroll away with the table. */
 	);
 	box-shadow: inset 0 -1px 0
 		var(--data-table-border, var(--border, light-dark(#d0d0d0, #3a3e45)));
+}
+
+/* Only the column header row sticks; the group row above it scrolls away. */
+.data-table.data-table-sticky-header .data-table-header-group-row th {
+	position: static;
+	box-shadow: none;
 }
 
 /* A sticky header cell is painted over the part that overhangs its neighbour. */

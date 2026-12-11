@@ -18,7 +18,8 @@ const examples = [
 	{
 		id: 'data-table',
 		label: 'DataTable',
-		description: 'Sortable table with column customizer, saved layouts and pagination.',
+		description:
+			'Sortable table with column customizer, saved layouts, header groups and pagination.',
 		component: DataTableExample,
 	},
 	{
