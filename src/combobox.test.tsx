@@ -186,7 +186,10 @@ test('previewAtCursor floats the preview at the mouse until the keyboard takes o
 	press(input, 'ArrowUp')
 	press(input, 'ArrowDown')
 	expect(preview()?.classList.contains('combobox-preview-cursor')).toBe(false)
-	expect(getComputedStyle(preview() as HTMLElement).position).toBe('absolute')
+	// Back beside the combobox, right of it.
+	expect(preview()?.getBoundingClientRect().left).toBeGreaterThan(
+		input.getBoundingClientRect().right,
+	)
 })
 
 function mountFreeText(): { input: HTMLInputElement; value: () => string } {
@@ -229,4 +232,27 @@ test('free text keeps typed text and offers suggestions', () => {
 	press(input, 'Enter')
 	expect(value()).toBe('Gamma')
 	expect(input.value).toBe('Gamma')
+})
+
+test('the open list escapes a clipping ancestor and flips above without room below', () => {
+	const box = document.createElement('div')
+	box.style.cssText = 'position: absolute; left: 0; width: 200px; height: 40px; overflow: auto'
+	document.body.append(box)
+	const { input } = mount()
+	box.append(input.closest('.combobox') as HTMLElement)
+
+	box.style.top = '0px'
+	input.click()
+	const list = document.querySelector<HTMLElement>('[role="listbox"]')
+	expect(list?.matches(':popover-open')).toBe(true)
+	const below = list?.getBoundingClientRect()
+	expect(below?.top).toBeGreaterThanOrEqual(input.getBoundingClientRect().bottom)
+	// Not cut to the 40px box: all four entries show.
+	expect(below?.height).toBeGreaterThan(80)
+	press(input, 'Escape')
+
+	box.style.top = `${window.innerHeight - 40}px`
+	input.click()
+	const above = document.querySelector<HTMLElement>('[role="listbox"]')?.getBoundingClientRect()
+	expect(above?.bottom).toBeLessThanOrEqual(input.getBoundingClientRect().top)
 })

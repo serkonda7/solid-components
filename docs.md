@@ -231,6 +231,11 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
 
 - Typing filters `label` and `detail`. Escape doesn't propagate (enclosing dialogs
   stay open).
+- The open list and the preview are popovers in the top layer: no ancestor's
+  `overflow` clips them. The list opens below the input, or above it with more
+  room there, and follows it on scroll. The list sets `--combobox-anchor-width`
+  (the input's width), e.g. `min-width: var(--combobox-anchor-width)` for a list
+  wider than the input; `%` sizes refer to the viewport.
 - `detail`: string or string array, one aligned column per entry (`''` = empty cell).
 - `onAdd` pins an add entry last; gets the trimmed search text.
 - Option `icon`: any `Component<{ size?: number }>`. `preview`: a `Component` shown

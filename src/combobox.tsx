@@ -7,6 +7,7 @@ import {
 	createSignal,
 	createUniqueId,
 	For,
+	onCleanup,
 	onMount,
 	Show,
 	splitProps,
@@ -26,6 +27,39 @@ function titleTruncatedCell(e: MouseEvent): void {
 	)
 	if (cell) {
 		cell.title = isTruncated(cell) ? (cell.textContent ?? '') : ''
+	}
+}
+
+/** Gap between the input and the open list, and the list's margin to the viewport edge (px). */
+const LIST_GAP = 3
+const VIEWPORT_MARGIN = 8
+/** Below this much room under the input, the list opens above it when there is more room there (px). */
+const MIN_ROOM_BELOW = 200
+
+/**
+ * Where the open list and preview go: viewport coordinates of the combobox,
+ * as custom properties of the list and preview, which sit in the top layer
+ * (`popover`) so no ancestor's overflow clips them.
+ */
+function anchorStyle(root: HTMLElement): JSX.CSSProperties {
+	const rect = root.getBoundingClientRect()
+	const below = window.innerHeight - rect.bottom - LIST_GAP - VIEWPORT_MARGIN
+	const above = rect.top - LIST_GAP - VIEWPORT_MARGIN
+	const up = below < MIN_ROOM_BELOW && above > below
+	return {
+		'--combobox-anchor-left': `${rect.left}px`,
+		'--combobox-anchor-right': `${rect.right}px`,
+		'--combobox-anchor-width': `${rect.width}px`,
+		'--combobox-list-top': up ? 'auto' : `${rect.bottom + LIST_GAP}px`,
+		'--combobox-list-bottom': up ? `${window.innerHeight - rect.top + LIST_GAP}px` : 'auto',
+		'--combobox-list-room': `${Math.max(up ? above : below, 0)}px`,
+	}
+}
+
+/** Puts `el` in the top layer, where browsers support popovers. */
+function showInTopLayer(el: HTMLElement | undefined): void {
+	if (el?.isConnected && typeof el.showPopover === 'function' && !el.matches(':popover-open')) {
+		el.showPopover()
 	}
 }
 
@@ -170,8 +204,10 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	// Fixed per instance: the two modes render different markup.
 	const multiple = props.multiple === true
 	const freeText = !multiple && props.freeText === true
+	let root: HTMLDivElement | undefined
 	let input: HTMLInputElement | undefined
 	let list: HTMLDivElement | undefined
+	let previewPanel: HTMLDivElement | undefined
 	const fallbackId = createUniqueId()
 	const id = (): string => props.id ?? fallbackId
 	const listId = (): string => `${id()}-listbox`
@@ -232,11 +268,39 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	const editable = (): boolean => !props.disabled && props.onChange !== undefined
 	// The add entry has no option, so it never has a preview.
 	const activePreview = (): Component | undefined => filtered()[active()]?.preview
+	// Viewport position of the combobox while open, for the top-layer list.
+	const [anchor, setAnchor] = createSignal<JSX.CSSProperties>({})
+	const place = (): void => {
+		if (root) setAnchor(anchorStyle(root))
+	}
 
 	onMount(() => {
 		if (props.autofocus === true) {
 			input?.focus()
 		}
+	})
+
+	createEffect(() => {
+		if (!open()) {
+			return
+		}
+		// Follow the input while anything around it scrolls or the window resizes;
+		// the list's own scrolling doesn't move it.
+		const onScroll = (e: Event): void => {
+			if (!(e.target instanceof Node && list?.contains(e.target))) place()
+		}
+		window.addEventListener('scroll', onScroll, { capture: true, passive: true })
+		window.addEventListener('resize', place)
+		onCleanup(() => {
+			window.removeEventListener('scroll', onScroll, { capture: true })
+			window.removeEventListener('resize', place)
+		})
+	})
+
+	createEffect(() => {
+		// The list and preview render into the top layer once they are in the document.
+		if (listShown()) showInTopLayer(list)
+		if (open() && activePreview()) showInTopLayer(previewPanel)
 	})
 
 	createEffect(() => {
@@ -256,6 +320,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		setActive(freeText ? index : Math.max(index, 0))
 		setCursor(undefined)
 		chosen = false
+		place()
 		setOpen(true)
 		void props.onOpen?.()
 	}
@@ -621,15 +686,17 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 				class="combobox-list"
 				classList={{ 'combobox-list-detail': hasDetail() }}
 				// The last detail column takes the remaining width, as in the CSS.
-				style={
-					detailColumns() > 1
+				style={{
+					...anchor(),
+					...(detailColumns() > 1
 						? {
 								'grid-template-columns': `minmax(0, max-content) repeat(${detailColumns() - 1}, minmax(0, max-content)) minmax(0, 1fr)`,
 							}
-						: undefined
-				}
+						: {}),
+				}}
 				id={listId()}
 				ref={list}
+				popover="manual"
 				role="listbox"
 				onMouseMove={(e) => {
 					titleTruncatedCell(e)
@@ -656,6 +723,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: hover only sets the tooltip of a truncated value
 		<div
+			ref={root}
 			// `multiple` never changes, so it goes in `class`: a reactive `class`
 			// would wipe a static `classList` entry.
 			class={cx('combobox', multiple && 'combobox-multiple', props.class)}
@@ -698,16 +766,19 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			<Show when={open() && activePreview()}>
 				{(preview) => (
 					<div
+						ref={previewPanel}
+						popover="manual"
 						class="combobox-preview"
 						classList={{ 'combobox-preview-cursor': cursorPreview() !== undefined }}
-						style={
-							cursorPreview()
+						style={{
+							...anchor(),
+							...(cursorPreview()
 								? {
 										'--combobox-cursor-x': `${cursorPreview()?.x}px`,
 										'--combobox-cursor-y': `${cursorPreview()?.y}px`,
 									}
-								: undefined
-						}
+								: {}),
+						}}
 						aria-hidden="true"
 					>
 						<Dynamic component={preview()} />
