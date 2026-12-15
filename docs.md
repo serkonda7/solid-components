@@ -398,6 +398,11 @@ and action clicks; call `event.preventDefault()` to route in-app.
   headings dividers, actions are hidden, and every group shows. Keep the state
   yourself; `NavSidebarToggle` (`expandLabel`: `Expand sidebar`,
   `collapseLabel`: `Collapse sidebar`) flips it.
+- `expandOnHover`: a mouse resting on the rail expands it over the content next
+  to it (class `nav-sidebar-peek`); it still takes only the rail's width in a
+  flex row. Shadow and stacking: `--nav-sidebar-peek-shadow`,
+  `--nav-sidebar-peek-z-index` (`20`). For footer content that differs on the
+  rail, render both and hide one under `.nav-sidebar-collapsed`.
 - `header`/`footer` render above/below the scrolling nav. Height and position
   (e.g. sticky) are yours to set via `class`.
 - Mobile: render it inside `<Modal placement="start">`.

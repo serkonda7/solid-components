@@ -103,6 +103,29 @@ test('the icon rail names links, hides actions and shows every group', () => {
 	expect(container.querySelector('.nav-sidebar-action')).toBeNull()
 })
 
+test('expandOnHover expands the rail while a mouse rests on it', () => {
+	vi.useFakeTimers()
+	try {
+		const { container } = mount({ collapsed: true, expandOnHover: true })
+		const aside = container.querySelector('aside') as HTMLElement
+		const pointer = (type: string, pointerType = 'mouse') =>
+			aside.dispatchEvent(new PointerEvent(type, { pointerType }))
+		pointer('pointerenter', 'touch')
+		vi.runAllTimers()
+		expect(aside.classList).toContain('nav-sidebar-collapsed')
+		pointer('pointerenter')
+		vi.runAllTimers()
+		expect(aside.classList).not.toContain('nav-sidebar-collapsed')
+		expect(aside.classList).toContain('nav-sidebar-peek')
+		expect(container.querySelector('button.nav-sidebar-group-label')).not.toBeNull()
+		pointer('pointerleave')
+		expect(aside.classList).toContain('nav-sidebar-collapsed')
+		expect(aside.classList).not.toContain('nav-sidebar-peek')
+	} finally {
+		vi.useRealTimers()
+	}
+})
+
 test('the toggle flips collapsed and swaps its label', () => {
 	const container = document.createElement('div')
 	document.body.append(container)

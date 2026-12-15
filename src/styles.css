@@ -1860,6 +1860,20 @@ nav scrolls instead of the sidebar, its scrollbar right on the sidebar's edge. *
 	text-align: center;
 }
 
+/* Rail expanded on hover (`expandOnHover`): full width over the content next
+to it, taking only the rail's width in a flex row. */
+.nav-sidebar-peek {
+	z-index: var(--nav-sidebar-peek-z-index, 20);
+	margin-right: calc(
+		var(--nav-sidebar-collapsed-width, calc(2rem + 23px)) -
+		var(--nav-sidebar-width, 13rem)
+	);
+	box-shadow: var(
+		--nav-sidebar-peek-shadow,
+		var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.24))
+	);
+}
+
 .nav-sidebar-toggle {
 	display: grid;
 	place-items: center;

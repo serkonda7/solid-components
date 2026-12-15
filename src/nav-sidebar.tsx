@@ -5,7 +5,16 @@ import {
 	IconChevronsRight,
 } from '@tabler/icons-solidjs'
 import type { Component, JSX } from 'solid-js'
-import { createSignal, createUniqueId, For, Show, untrack } from 'solid-js'
+import {
+	createEffect,
+	createSignal,
+	createUniqueId,
+	For,
+	on,
+	onCleanup,
+	Show,
+	untrack,
+} from 'solid-js'
 import { Dynamic } from 'solid-js/web'
 import { cx, isStringArray, loadJson, saveJson } from './utils'
 
@@ -47,6 +56,11 @@ export interface NavSidebarProps {
 	/** Shows the icon rail: icons only, labels as tooltips, headings as dividers. */
 	collapsed?: boolean
 	/**
+	 * While collapsed, a hovering mouse expands the rail over the content next to
+	 * it; it collapses again when the pointer leaves.
+	 */
+	expandOnHover?: boolean
+	/**
 	 * Called on an item or action click. Call `event.preventDefault()` to route
 	 * in-app; without it links navigate natively and actions via `location.assign`.
 	 */
@@ -65,6 +79,9 @@ export interface NavSidebarProps {
 	footer?: JSX.Element
 	class?: string
 }
+
+/** Hover time before the rail expands, so passing over it doesn't flash it open. */
+const PEEK_DELAY_MS = 150
 
 function groupId(group: NavSidebarGroup): string | undefined {
 	return group.id ?? group.label
@@ -91,10 +108,34 @@ export function NavSidebar(props: NavSidebarProps): JSX.Element {
 		props.onFoldedGroupsChange?.(next)
 	}
 
+	const [peek, setPeek] = createSignal(false)
+	let peekTimer: ReturnType<typeof setTimeout> | undefined
+	function endPeek(): void {
+		clearTimeout(peekTimer)
+		peekTimer = undefined
+		setPeek(false)
+	}
+	onCleanup(endPeek)
+	// Expanding or collapsing for good ends a peek.
+	createEffect(on(() => props.collapsed, endPeek, { defer: true }))
+	const peeking = (): boolean => props.collapsed === true && peek()
+	const rail = (): boolean => props.collapsed === true && !peek()
+
 	return (
 		<aside
-			class={cx('nav-sidebar', props.collapsed && 'nav-sidebar-collapsed', props.class)}
+			class={cx(
+				'nav-sidebar',
+				rail() && 'nav-sidebar-collapsed',
+				peeking() && 'nav-sidebar-peek',
+				props.class,
+			)}
 			aria-label={props.ariaLabel}
+			onPointerEnter={(e) => {
+				if (!props.expandOnHover || !props.collapsed || e.pointerType !== 'mouse') return
+				clearTimeout(peekTimer)
+				peekTimer = setTimeout(() => setPeek(true), PEEK_DELAY_MS)
+			}}
+			onPointerLeave={endPeek}
 		>
 			<Show when={props.header !== undefined}>
 				<div class="nav-sidebar-header">{props.header}</div>
@@ -105,7 +146,7 @@ export function NavSidebar(props: NavSidebarProps): JSX.Element {
 						<Show when={group.items.length > 0}>
 							<NavGroup
 								group={group}
-								collapsed={props.collapsed === true}
+								collapsed={rail()}
 								folded={(id) => folded().includes(id)}
 								onToggle={toggleGroup}
 								onNavigate={props.onNavigate}

@@ -65,13 +65,14 @@ export function NavSidebarExample() {
 			<h1>NavSidebar example</h1>
 			<p>
 				Fold a group with its heading (saved in local storage), switch to the icon rail with
-				the round toggle, or open the same nav as a drawer.
+				the round toggle (hover the rail to peek), or open the same nav as a drawer.
 			</p>
 
 			<section class="nav-sidebar-demo">
 				<NavSidebar
 					groups={groups()}
 					collapsed={collapsed()}
+					expandOnHover
 					onNavigate={onNavigate}
 					storageKey="example-nav-sidebar"
 					ariaLabel="Example navigation"
