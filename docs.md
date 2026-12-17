@@ -238,7 +238,7 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
   wider than the input; `%` sizes refer to the viewport.
 - `detail`: string or string array, one aligned column per entry (`''` = empty cell).
 - `subline` (+ `sublineIcon`): muted second line under the option (e.g. the site of a
-  room); searchable, and shown after the details in the closed input.
+  room); searchable, and shown after the details in the closed input and in chips.
 - `onAdd` pins an add entry last; gets the trimmed search text.
 - Option `icon`: any `Component<{ size?: number }>`. `preview`: a `Component` shown
   beside the list while highlighted, `aria-hidden`. `previewAtCursor` shows it at
@@ -261,6 +261,7 @@ option only if it was typed or arrowed to since the last pick, then closes the l
 
 - `sortable`: chips can be dragged to reorder.
 - `chipStart(value, index)`: content at the start of each chip.
+- Chips show the option's details and subline muted after the label.
 - `removeLabel(label)` (`Remove <label>`).
 
 ```tsx

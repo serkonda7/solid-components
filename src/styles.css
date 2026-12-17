@@ -651,6 +651,19 @@ scroll away with the table. */
 	display: inline-flex;
 }
 
+/* Details and subline of a picked option, muted against the chip's text. */
+.combobox-chip-detail {
+	display: inline-flex;
+	align-items: center;
+	opacity: 0.7;
+	white-space: nowrap;
+}
+
+.combobox-chip-detail > .combobox-option-icon {
+	margin-right: 0.15rem;
+	color: inherit;
+}
+
 .combobox-chip-remove {
 	display: inline-flex;
 	padding: 0;

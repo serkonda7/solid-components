@@ -121,6 +121,20 @@ test('Tab picks the active option without blocking focus movement', () => {
 	expect(input.getAttribute('aria-expanded')).toBe('false')
 })
 
+test('MultiCombobox chips show details and subline after the label', () => {
+	const container = document.createElement('div')
+	document.body.append(container)
+	const items: ComboboxOption[] = [
+		{ value: 1, label: 'Desk', detail: 'Office', subline: 'Munich' },
+	]
+	dispose = render(
+		() => <MultiCombobox id="multi" values={['1']} onChange={() => {}} options={items} />,
+		container,
+	)
+	const parts = [...container.querySelectorAll('.combobox-chip-detail')].map((e) => e.textContent)
+	expect(parts).toEqual(['Office', 'Munich'])
+})
+
 test('MultiCombobox: Tab adds only a typed or arrowed-to option', () => {
 	const container = document.createElement('div')
 	document.body.append(container)

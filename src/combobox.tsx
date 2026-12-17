@@ -651,6 +651,10 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					)}
 				</Show>
 				{label()}
+				<For each={detailsOf(optionOf(value)).filter((d) => d !== '')}>
+					{(detail) => <span class="combobox-chip-detail">{detail}</span>}
+				</For>
+				<Subline option={optionOf(value)} class="combobox-chip-detail" />
 				<Show when={editable()}>
 					<button
 						type="button"
