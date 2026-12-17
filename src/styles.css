@@ -791,6 +791,26 @@ scroll away with the table. */
 }
 
 /* Closed-state value with detail, overlaid on the (transparent) input text. */
+/* Second line of an option: muted text under the label, spanning all columns. */
+.combobox-subline {
+	display: block;
+	grid-column: 1 / -1;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: var(
+		--combobox-muted,
+		var(--text-secondary, light-dark(#616161, #9b9da5))
+	);
+	font-weight: 400;
+	font-size: 0.8em;
+}
+
+.combobox-subline > .combobox-option-icon,
+.combobox-value-subline > .combobox-option-icon {
+	margin-right: 0.25rem;
+}
+
 .combobox-value {
 	position: absolute;
 	top: 50%;

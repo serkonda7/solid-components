@@ -1,11 +1,26 @@
-import { IconStarFilled } from '@tabler/icons-solidjs'
+import { IconDoor, IconMapPin, IconStarFilled } from '@tabler/icons-solidjs'
 import { createSignal, Show } from 'solid-js'
-import { Combobox, MultiCombobox } from '../../src'
+import { Combobox, type ComboboxOption, MultiCombobox } from '../../src'
 import { productOptions } from '../products'
+
+const roomOptions: ComboboxOption[] = [
+	['Reception', '', 'Berlin'],
+	['Server room', 'Building A > Basement', 'Berlin'],
+	['Goods in', 'Hall 4', 'Munich'],
+	['Office 2.14', 'Hall 4 > Floor 2', 'Munich'],
+].map(([label, chain, site], i) => ({
+	value: i + 1,
+	label,
+	detail: chain,
+	subline: site,
+	sublineIcon: IconMapPin,
+	icon: IconDoor,
+}))
 
 export function ComboboxExample() {
 	const [product, setProduct] = createSignal('')
 	const [added, setAdded] = createSignal<string>()
+	const [room, setRoom] = createSignal('')
 	const [productSet, setProductSet] = createSignal<string[]>([])
 	const [ranking, setRanking] = createSignal<string[]>(['1', '2', '3'])
 
@@ -37,6 +52,19 @@ export function ComboboxExample() {
 						· Add requested with name <code>{added() || '(empty)'}</code>
 					</Show>
 				</p>
+			</section>
+
+			<h2>Subline</h2>
+			<p>A second muted line per option, here the site of each room.</p>
+			<section class="combobox-demo">
+				<label for="room-combobox">Room</label>
+				<Combobox
+					id="room-combobox"
+					value={room()}
+					onChange={setRoom}
+					options={roomOptions}
+					emptyLabel="No room"
+				/>
 			</section>
 
 			<h2>MultiCombobox</h2>

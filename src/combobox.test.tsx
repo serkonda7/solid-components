@@ -84,6 +84,21 @@ test('typing filters by label and detail; Escape closes', () => {
 	expect(document.querySelector('[role="listbox"]')).toBeNull()
 })
 
+test('subline shows on a second line, filters, and follows the closed value', () => {
+	const { input } = mount(undefined, [
+		{ value: 1, label: 'Hall', detail: 'Plant', subline: 'Berlin' },
+		{ value: 2, label: 'Desk', detail: 'Office', subline: 'Munich' },
+	])
+	type(input, 'munich')
+	const shown = document.querySelectorAll('[role="option"]')
+	expect(shown).toHaveLength(1)
+	expect(shown[0].querySelector('.combobox-subline')?.textContent).toBe('Munich')
+
+	press(input, 'Enter')
+	const closed = [...document.querySelectorAll('.combobox-value > *')].map((e) => e.textContent)
+	expect(closed).toEqual(['Desk', 'Office', 'Munich'])
+})
+
 test('add entry passes the typed query to onAdd', () => {
 	const onAdd = vi.fn()
 	const { input, value } = mount(onAdd)
