@@ -12,6 +12,7 @@ export {
 export {
 	Combobox,
 	type ComboboxBaseProps,
+	type ComboboxDetail,
 	type ComboboxIcon,
 	type ComboboxOption,
 	type ComboboxProps,

@@ -84,15 +84,18 @@ test('typing filters by label and detail; Escape closes', () => {
 	expect(document.querySelector('[role="listbox"]')).toBeNull()
 })
 
-test('subline shows on a second line, filters, and follows the closed value', () => {
+test('a detail cell with an icon filters by its text and follows the closed value', () => {
+	const pin = () => <svg class="pin" />
 	const { input } = mount(undefined, [
-		{ value: 1, label: 'Hall', detail: 'Plant', subline: 'Berlin' },
-		{ value: 2, label: 'Desk', detail: 'Office', subline: 'Munich' },
+		{ value: 1, label: 'Hall', detail: ['Plant', { text: 'Berlin', icon: pin }] },
+		{ value: 2, label: 'Desk', detail: ['Office', { text: 'Munich', icon: pin }] },
 	])
 	type(input, 'munich')
 	const shown = document.querySelectorAll('[role="option"]')
 	expect(shown).toHaveLength(1)
-	expect(shown[0].querySelector('.combobox-subline')?.textContent).toBe('Munich')
+	const cells = shown[0].querySelectorAll('.combobox-detail')
+	expect(cells[1].textContent).toBe('Munich')
+	expect(cells[1].querySelector('.pin')).not.toBeNull()
 
 	press(input, 'Enter')
 	const closed = [...document.querySelectorAll('.combobox-value > *')].map((e) => e.textContent)
@@ -121,11 +124,11 @@ test('Tab picks the active option without blocking focus movement', () => {
 	expect(input.getAttribute('aria-expanded')).toBe('false')
 })
 
-test('MultiCombobox chips show details and subline after the label', () => {
+test('MultiCombobox chips show the details after the label', () => {
 	const container = document.createElement('div')
 	document.body.append(container)
 	const items: ComboboxOption[] = [
-		{ value: 1, label: 'Desk', detail: 'Office', subline: 'Munich' },
+		{ value: 1, label: 'Desk', detail: ['Office', { text: 'Munich' }] },
 	]
 	dispose = render(
 		() => <MultiCombobox id="multi" values={['1']} onChange={() => {}} options={items} />,

@@ -63,34 +63,39 @@ function showInTopLayer(el: HTMLElement | undefined): void {
 	}
 }
 
-/** The detail texts of an option, one per column. */
-function detailsOf(option: ComboboxOption | undefined): readonly string[] {
+/** The detail cells of an option, one per column. */
+function detailsOf(option: ComboboxOption | undefined): readonly ComboboxDetail[] {
 	const detail = option?.detail
-	return detail === undefined ? [] : typeof detail === 'string' ? [detail] : detail
+	return detail === undefined ? [] : Array.isArray(detail) ? detail : [detail as ComboboxDetail]
 }
 
-/** Muted subline text and icon of an option, if it has one. */
-function Subline(props: { option: ComboboxOption | undefined; class: string }): JSX.Element {
+function detailText(detail: ComboboxDetail | undefined): string {
+	return detail === undefined ? '' : typeof detail === 'string' ? detail : detail.text
+}
+
+/** One detail cell: its glyph, if any, and its text. */
+function DetailCell(props: { detail: ComboboxDetail | undefined; class: string }): JSX.Element {
+	const icon = (): ComboboxIcon | undefined =>
+		typeof props.detail === 'object' ? props.detail.icon : undefined
 	return (
-		<Show when={props.option?.subline}>
-			{(text) => (
-				<span class={props.class}>
-					<Show when={props.option?.sublineIcon}>
-						{(icon) => (
-							<span class="combobox-option-icon" aria-hidden="true">
-								<Dynamic component={icon()} size={12} />
-							</span>
-						)}
-					</Show>
-					{text()}
-				</span>
-			)}
-		</Show>
+		<span class={props.class}>
+			<Show when={detailText(props.detail) !== '' && icon()}>
+				{(glyph) => (
+					<span class="combobox-detail-icon" aria-hidden="true">
+						<Dynamic component={glyph()} size={12} />
+					</span>
+				)}
+			</Show>
+			{detailText(props.detail)}
+		</span>
 	)
 }
 
 /** Icon component rendered before an option label, e.g. one from `@tabler/icons-solidjs`. */
 export type ComboboxIcon = Component<{ size?: number }>
+
+/** Text of a detail column, optionally with a glyph before it. */
+export type ComboboxDetail = string | { text: string; icon?: ComboboxIcon }
 
 /** One `Combobox` entry. */
 export interface ComboboxOption {
@@ -99,15 +104,9 @@ export interface ComboboxOption {
 	/**
 	 * Secondary text (e.g. the manufacturer), shown muted in a column after the
 	 * labels. Several texts line up in one column each; `''` leaves a cell empty.
+	 * A `{ text, icon }` cell shows a glyph before its text.
 	 */
-	detail?: string | readonly string[]
-	/**
-	 * Secondary text (e.g. the site of a room) shown muted on a second line of
-	 * the option, and after the details in the closed input.
-	 */
-	subline?: string
-	/** Glyph shown before the subline. */
-	sublineIcon?: ComboboxIcon
+	detail?: ComboboxDetail | readonly ComboboxDetail[]
 	/** Glyph shown before the label, in the list and in the closed input. */
 	icon?: ComboboxIcon
 	/** Rendered in a panel beside the open list while this option is highlighted. */
@@ -278,8 +277,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			: choices().filter(
 					(o) =>
 						o.label.toLowerCase().includes(needle) ||
-						detailsOf(o).some((d) => d.toLowerCase().includes(needle)) ||
-						(o.subline?.toLowerCase().includes(needle) ?? false),
+						detailsOf(o).some((d) => detailText(d).toLowerCase().includes(needle)),
 				)
 	})
 	/** Detail columns of the list: the most details any option has. */
@@ -287,10 +285,8 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		Math.max(0, ...props.options.map((o) => detailsOf(o).length)),
 	)
 	const hasDetail = (): boolean => detailColumns() > 0
-	const selectedDetails = (): readonly string[] => detailsOf(selected()).filter((d) => d !== '')
-	/** The closed input shows the label alone, or overlays it with details and subline. */
-	const selectedHasExtra = (): boolean =>
-		selectedDetails().length > 0 || Boolean(selected()?.subline)
+	const selectedDetails = (): readonly ComboboxDetail[] =>
+		detailsOf(selected()).filter((d) => detailText(d) !== '')
 	// The add entry follows the filtered options in the arrow-key cycle.
 	const addIndex = (): number => filtered().length
 	const count = (): number => filtered().length + (props.onAdd ? 1 : 0)
@@ -490,11 +486,13 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 				<Show when={hasDetail()}>
 					<For each={Array.from({ length: detailColumns() }, (_, i) => i)}>
 						{(column) => (
-							<span class="combobox-detail">{detailsOf(option)[column] ?? ''}</span>
+							<DetailCell
+								detail={detailsOf(option)[column]}
+								class="combobox-detail"
+							/>
 						)}
 					</For>
 				</Show>
-				<Subline option={option} class="combobox-subline" />
 			</div>
 		)
 	}
@@ -651,10 +649,9 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					)}
 				</Show>
 				{label()}
-				<For each={detailsOf(optionOf(value)).filter((d) => d !== '')}>
-					{(detail) => <span class="combobox-chip-detail">{detail}</span>}
+				<For each={detailsOf(optionOf(value)).filter((d) => detailText(d) !== '')}>
+					{(detail) => <DetailCell detail={detail} class="combobox-chip-detail" />}
 				</For>
-				<Subline option={optionOf(value)} class="combobox-chip-detail" />
 				<Show when={editable()}>
 					<button
 						type="button"
@@ -765,7 +762,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			class={cx('combobox', multiple && 'combobox-multiple', props.class)}
 			classList={{
 				'combobox-open': open(),
-				'combobox-with-detail': !open() && selectedHasExtra(),
+				'combobox-with-detail': !open() && selectedDetails().length > 0,
 				'combobox-with-icon': !open() && selected()?.icon !== undefined,
 			}}
 			// The closed value can be cut off too: its full text becomes the tooltip.
@@ -778,8 +775,9 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					[...root.querySelectorAll(':scope > .combobox-value > *, :scope input')].some(
 						isTruncated,
 					)
-				const texts = [option?.label, ...selectedDetails(), option?.subline]
-				root.title = cut ? texts.filter(Boolean).join(' · ') : ''
+				root.title = cut
+					? [option.label, ...selectedDetails().map(detailText)].join(' · ')
+					: ''
 			}}
 		>
 			{multiple ? control() : field}
@@ -790,13 +788,12 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					</span>
 				)}
 			</Show>
-			<Show when={!open() && selectedHasExtra()}>
+			<Show when={!open() && selectedDetails().length > 0}>
 				<span class="combobox-value" aria-hidden="true">
 					<span class="combobox-option-label">{selected()?.label}</span>
 					<For each={selectedDetails()}>
-						{(detail) => <span class="combobox-detail">{detail}</span>}
+						{(detail) => <DetailCell detail={detail} class="combobox-detail" />}
 					</For>
-					<Subline option={selected()} class="combobox-detail combobox-value-subline" />
 				</span>
 			</Show>
 			<IconChevronDown class="combobox-chevron" size={16} aria-hidden="true" />

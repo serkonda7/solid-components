@@ -11,9 +11,7 @@ const roomOptions: ComboboxOption[] = [
 ].map(([label, chain, site], i) => ({
 	value: i + 1,
 	label,
-	detail: chain,
-	subline: site,
-	sublineIcon: IconMapPin,
+	detail: [chain, { text: site, icon: IconMapPin }],
 	icon: IconDoor,
 }))
 
@@ -54,8 +52,8 @@ export function ComboboxExample() {
 				</p>
 			</section>
 
-			<h2>Subline</h2>
-			<p>A second muted line per option, here the site of each room.</p>
+			<h2>Detail columns</h2>
+			<p>Muted columns after the label, here the path and site of each room.</p>
 			<section class="combobox-demo">
 				<label for="room-combobox">Room</label>
 				<Combobox
