@@ -283,3 +283,34 @@ test('drawer placement adds the edge classes and the id', () => {
 	expect(dialog()?.classList).toContain('modal-drawer')
 	expect(dialog()?.classList).toContain('modal-start')
 })
+
+test('resizable: dragging the grip resizes around the center', () => {
+	const { opener } = mount({ title: 'Pick', resizable: true })
+	const el = openFrom(opener)
+	const grip = el.querySelector<HTMLElement>('.modal-resize')
+	if (!grip) throw new Error('No grip')
+	const before = el.getBoundingClientRect()
+	const pointer = (type: string, x: number, y: number): void => {
+		grip.dispatchEvent(
+			new PointerEvent(type, {
+				bubbles: true,
+				button: 0,
+				pointerId: 1,
+				clientX: x,
+				clientY: y,
+			}),
+		)
+	}
+	pointer('pointerdown', before.right, before.bottom)
+	pointer('pointermove', before.right - 20, before.bottom + 100)
+	pointer('pointerup', before.right - 20, before.bottom + 100)
+	const after = el.getBoundingClientRect()
+	expect(after.width).toBeCloseTo(before.width - 40)
+	expect(after.height).toBeCloseTo(before.height + 200)
+	expect(el.classList).toContain('modal-resized')
+})
+
+test('resizable has no grip on a drawer', () => {
+	const { opener } = mount({ title: 'Menu', placement: 'end', resizable: true })
+	expect(openFrom(opener).querySelector('.modal-resize')).toBeNull()
+})

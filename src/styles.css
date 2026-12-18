@@ -1543,6 +1543,7 @@ backdrop clicks target the dialog itself. */
 .modal {
 	box-sizing: border-box;
 	width: min(var(--modal-width, 32rem), calc(100vw - 2rem));
+	max-width: calc(100vw - 2rem);
 	max-height: calc(100dvh - 2rem);
 	padding: 0;
 	border: 1px solid
@@ -1588,8 +1589,31 @@ backdrop clicks target the dialog itself. */
 	max-height: inherit;
 }
 
-.modal-drawer .modal-panel {
+.modal-drawer .modal-panel,
+.modal-resized .modal-panel {
 	height: 100%;
+}
+
+/* Corner grip of a resizable modal; drags resize it around its center. */
+.modal-resize {
+	position: absolute;
+	right: 0;
+	bottom: 0;
+	width: 14px;
+	height: 14px;
+	cursor: nwse-resize;
+	touch-action: none;
+	background: linear-gradient(
+		135deg,
+		transparent 50%,
+		var(--modal-muted, var(--text-secondary, light-dark(#616161, #9b9da5)))
+			50% 60%,
+		transparent 60% 70%,
+		var(--modal-muted, var(--text-secondary, light-dark(#616161, #9b9da5)))
+			70% 80%,
+		transparent 80%
+	);
+	opacity: 0.6;
 }
 
 .modal-header {

@@ -35,6 +35,11 @@ export interface ModalProps {
 	 * `end` edge, e.g. for a mobile `NavSidebar`.
 	 */
 	placement?: 'center' | 'start' | 'end'
+	/**
+	 * Adds a corner grip that resizes a centered modal. A resized modal gets the
+	 * class `modal-resized`; the size lasts until it closes.
+	 */
+	resizable?: boolean
 	/** Id of the `<dialog>`, e.g. for the opener's `aria-controls`. */
 	id?: string
 	class?: string
@@ -64,6 +69,8 @@ function ModalDialog(props: ModalProps): JSX.Element {
 	let pressedBackdrop = false
 	let closing = false
 	let confirming = false
+	const isResizable = (): boolean =>
+		props.resizable === true && (props.placement ?? 'center') === 'center'
 
 	onMount(() => {
 		if (!dialog) return
@@ -95,6 +102,35 @@ function ModalDialog(props: ModalProps): JSX.Element {
 		}
 	}
 
+	function startResize(e: PointerEvent & { currentTarget: HTMLElement }): void {
+		if (!dialog || e.button !== 0) return
+		e.preventDefault()
+		const grip = e.currentTarget
+		grip.setPointerCapture(e.pointerId)
+		const el = dialog
+		const start = el.getBoundingClientRect()
+		const { clientX, clientY } = e
+		const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+		const clamp = (size: number, viewport: number): number =>
+			Math.max(Math.min(12 * rem, viewport), Math.min(size, viewport - 2 * rem))
+		// Centered, so each edge moves by the drag distance: twice that in size.
+		const move = (ev: PointerEvent): void => {
+			const width = start.width + 2 * (ev.clientX - clientX)
+			const height = start.height + 2 * (ev.clientY - clientY)
+			el.style.width = `${clamp(width, window.innerWidth)}px`
+			el.style.height = `${clamp(height, window.innerHeight)}px`
+			el.classList.add('modal-resized')
+		}
+		const end = (): void => {
+			grip.removeEventListener('pointermove', move)
+			grip.removeEventListener('pointerup', end)
+			grip.removeEventListener('pointercancel', end)
+		}
+		grip.addEventListener('pointermove', move)
+		grip.addEventListener('pointerup', end)
+		grip.addEventListener('pointercancel', end)
+	}
+
 	/** Escape and other cancel requests (e.g. the Android back gesture). */
 	function requestEscapeClose(): void {
 		if (props.closeOnEscape !== false) requestClose()
@@ -117,6 +153,7 @@ function ModalDialog(props: ModalProps): JSX.Element {
 				props.placement !== undefined &&
 					props.placement !== 'center' &&
 					`modal-drawer modal-${props.placement}`,
+				isResizable() && 'modal-resizable',
 				props.class,
 			)}
 			aria-labelledby={props.title === undefined ? undefined : titleId}
@@ -168,6 +205,9 @@ function ModalDialog(props: ModalProps): JSX.Element {
 					<div class="modal-footer">{props.footer}</div>
 				</Show>
 			</div>
+			<Show when={isResizable()}>
+				<div class="modal-resize" aria-hidden="true" onPointerDown={startResize} />
+			</Show>
 		</dialog>
 	)
 }

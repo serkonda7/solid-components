@@ -45,6 +45,7 @@ export function ModalExample() {
 					onBeforeClose={confirmDiscard}
 					onClose={closeRename}
 					title="Rename product"
+					resizable
 					footer={
 						<>
 							<button

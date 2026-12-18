@@ -366,6 +366,9 @@ Controlled, on native `<dialog>`. Content mounts only while `open`.
 - Locks page scroll.
 - `placement="start"`/`"end"` makes it a full-height drawer on that edge
   (`--modal-drawer-width`, `21rem`); `id` lands on the `<dialog>`.
+- `resizable` adds a corner grip to a centered modal (drags resize it around its
+  center, within the viewport). Once resized it has the class `modal-resized`,
+  e.g. to let a list fill the new height; the size resets on close.
 
 ## NavSidebar
 
