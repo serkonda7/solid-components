@@ -56,6 +56,42 @@ function type(input: HTMLInputElement, text: string): void {
 	input.dispatchEvent(new InputEvent('input', { bubbles: true }))
 }
 
+test('an empty combobox defers reading options until opened and restores the pick on reopen', () => {
+	const readValue = vi.fn(() => 42)
+	const readDetail = vi.fn(() => ['First', 'Second'])
+	const { input } = mount(undefined, [
+		{
+			get value() {
+				return readValue()
+			},
+			label: 'Answer',
+			get detail() {
+				return readDetail()
+			},
+		},
+	])
+	expect(readValue).not.toHaveBeenCalled()
+	expect(readDetail).not.toHaveBeenCalled()
+
+	type(input, 'second')
+	expect(document.querySelectorAll('.combobox-detail')).toHaveLength(2)
+	press(input, 'Enter')
+	expect(input.value).toBe('Answer')
+	press(input, 'ArrowDown')
+	expect(input.getAttribute('aria-activedescendant')).toBe('combo-option-1')
+})
+
+test('typing into a closed combobox renders only matching rows', () => {
+	const icon = vi.fn(() => <span />)
+	const { input } = mount(undefined, [
+		{ value: 1, label: 'Alpha', icon },
+		{ value: 2, label: 'Beta' },
+	])
+	type(input, 'beta')
+	expect(icon).not.toHaveBeenCalled()
+	expect(document.querySelector('[role="option"]')?.textContent).toBe('Beta')
+})
+
 test('arrow keys wrap around and Enter picks the active option', () => {
 	const { input, value } = mount()
 	press(input, 'ArrowDown')

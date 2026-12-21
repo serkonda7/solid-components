@@ -1,6 +1,7 @@
 import { IconChevronDown, IconPlus, IconX } from '@tabler/icons-solidjs'
 import type { Component, JSX } from 'solid-js'
 import {
+	batch,
 	createEffect,
 	createMemo,
 	createSelector,
@@ -257,19 +258,29 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	const [dragged, setDragged] = createSignal<string>()
 	const values = (): string[] => dragOrder() ?? props.values ?? []
 	const choices = createMemo((): ComboboxOption[] => {
+		if (!open()) return []
 		if (multiple) {
-			const picked = new Set(values())
+			// Dragging changes chip order, but leaves the set of available options intact.
+			const picked = new Set(props.values)
+			if (!picked.size) return props.options
 			return props.options.filter((o) => !picked.has(String(o.value)))
 		}
 		return props.emptyLabel === undefined || freeText
 			? props.options
 			: [{ value: '', label: props.emptyLabel }, ...props.options]
 	})
-	const optionsByValue = createMemo(() => new Map(props.options.map((o) => [String(o.value), o])))
+	// Track selection presence separately so switching values reuses the index.
+	const hasSelection = createMemo(() => (multiple ? values().length > 0 : props.value !== ''))
+	const optionsByValue = createMemo(() => {
+		if (!hasSelection()) return undefined
+		const index = new Map<string, ComboboxOption>()
+		for (const option of props.options) index.set(String(option.value), option)
+		return index
+	})
+	const optionOf = (value: string): ComboboxOption | undefined => optionsByValue()?.get(value)
 	const selected = createMemo(() =>
-		multiple || props.value === '' ? undefined : optionsByValue().get(props.value),
+		multiple || props.value === '' ? undefined : optionOf(props.value),
 	)
-	const optionOf = (value: string): ComboboxOption | undefined => optionsByValue().get(value)
 	const filtered = createMemo((): ComboboxOption[] => {
 		const needle = freeText && !typed() ? '' : query().trim().toLowerCase()
 		return needle === ''
@@ -280,13 +291,18 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 						detailsOf(o).some((d) => detailText(d).toLowerCase().includes(needle)),
 				)
 	})
-	/** Detail columns of the list: the most details any option has. */
-	const detailColumns = createMemo((): number =>
-		Math.max(0, ...props.options.map((o) => detailsOf(o).length)),
+	// Share column indices across rows and avoid spreading large option lists into Math.max.
+	const detailColumns = createMemo(() => {
+		let count = 0
+		if (open()) {
+			for (const option of props.options) count = Math.max(count, detailsOf(option).length)
+		}
+		return Array.from({ length: count }, (_, i) => i)
+	})
+	const hasDetail = (): boolean => detailColumns().length > 0
+	const selectedDetails = createMemo(() =>
+		detailsOf(selected()).filter((d) => detailText(d) !== ''),
 	)
-	const hasDetail = (): boolean => detailColumns() > 0
-	const selectedDetails = (): readonly ComboboxDetail[] =>
-		detailsOf(selected()).filter((d) => detailText(d) !== '')
 	// The add entry follows the filtered options in the arrow-key cycle.
 	const addIndex = (): number => filtered().length
 	const count = (): number => filtered().length + (props.onAdd ? 1 : 0)
@@ -341,14 +357,16 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		if (open() || !editable()) {
 			return
 		}
-		setQuery(freeText ? props.value : '')
-		setTyped(false)
-		const index = choices().findIndex((o) => String(o.value) === props.value)
-		setActive(freeText ? index : Math.max(index, 0))
-		setCursor(undefined)
-		chosen = false
 		place()
-		setOpen(true)
+		chosen = false
+		batch(() => {
+			setQuery(freeText ? props.value : '')
+			setTyped(false)
+			setCursor(undefined)
+			setOpen(true)
+			const index = choices().findIndex((o) => String(o.value) === props.value)
+			setActive(freeText ? index : Math.max(index, 0))
+		})
 		void props.onOpen?.()
 	}
 
@@ -483,7 +501,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					{option.label}
 				</span>
 				<Show when={hasDetail()}>
-					<For each={Array.from({ length: detailColumns() }, (_, i) => i)}>
+					<For each={detailColumns()}>
 						{(column) => (
 							<DetailCell
 								detail={detailsOf(option)[column]}
@@ -551,18 +569,16 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			}
 			onClick={show}
 			onInput={(e) => {
-				// Read first: opening resets the bound input value to the empty query.
+				// Apply the first search before rendering the list, even when typing opens it.
 				const text = e.currentTarget.value
-				show()
-				setQuery(text)
-				chosen = text.trim() !== ''
-				if (freeText) {
-					setTyped(true)
-					setActive(-1)
-					props.onChange?.(text)
-					return
-				}
-				setActive(0)
+				batch(() => {
+					show()
+					setQuery(text)
+					chosen = text.trim() !== ''
+					if (freeText) setTyped(true)
+					setActive(freeText ? -1 : 0)
+				})
+				if (freeText) props.onChange?.(text)
 			}}
 			onKeyDown={onKeyDown}
 			onBlur={() => setOpen(false)}
@@ -719,9 +735,9 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 				// The last detail column takes the remaining width, as in the CSS.
 				style={{
 					...anchor(),
-					...(detailColumns() > 1
+					...(detailColumns().length > 1
 						? {
-								'grid-template-columns': `minmax(0, max-content) repeat(${detailColumns() - 1}, minmax(0, max-content)) minmax(0, 1fr)`,
+								'grid-template-columns': `minmax(0, max-content) repeat(${detailColumns().length - 1}, minmax(0, max-content)) minmax(0, 1fr)`,
 							}
 						: {}),
 				}}

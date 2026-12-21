@@ -22,7 +22,7 @@ import '@serkonda7/solid-components/styles.css'
 <DataTable
   rows={items}
   getRowId={(item) => item.id}
-  columns={[{ key: 'name', label: 'Name' }]}
+  columns={[{ key: 'name', label: 'Name', getValue: (item) => item.name }]}
 />
 ```
 
@@ -39,8 +39,11 @@ These components are available:
 - `DataTable` - generic table with optional sorting, actions, loading and empty states, column customizer, resizable columns, sticky header and actions, and server-side pagination.
 - `FilterTable` - `DataTable` with filtering: quick search, a grouped filter form, and removable filter pills.
 - `Combobox` - searchable, accessible dropdown with keyboard navigation, option icons and previews, detail columns, and an optional "Add …" entry.
+- `MultiCombobox` - searchable multi-select with removable chips and optional drag reordering.
 - `ColorInput` - hex color input with a native color picker swatch.
 - `Modal` - controlled modal dialog with focus trapping and restore, a close button, Escape and backdrop-click closing.
+- `NavSidebar` and `NavSidebarToggle` - grouped navigation with collapsible sections and an icon rail.
+- `Pill` - compact label with optional click and remove actions.
 - `SegmentedControl` - single choice among a few options as joined buttons, on native radio inputs.
 - `SearchBar` - search input with clear button and a global Ctrl/Cmd+K focus shortcut.
 

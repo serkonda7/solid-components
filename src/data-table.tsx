@@ -513,9 +513,9 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 
 	/** `order` limited to known columns, with missing ones appended. */
 	function completeOrder(order: string[]): string[] {
-		const keys = props.columns.map((column) => column.key)
-		const known = order.filter((key) => keys.includes(key))
-		return [...new Set([...known, ...keys])]
+		const remaining = new Set(columnsByKey().keys())
+		const known = order.filter((key) => remaining.delete(key))
+		return [...known, ...remaining]
 	}
 
 	function resetColumns(): void {

@@ -4,15 +4,17 @@
   `examples/pages/` (register in `examples/App.tsx`), document in `docs.md`.
 - Never edit `dist/`. No new runtime deps.
 - CSS vars need fallbacks; don't set `color-scheme`.
-- Checks: the gates in `.github/workflows/ci.yml`. Tests need Chromium
-  (`bunx playwright install chromium`).
+- Run `bun install --frozen-lockfile` and `bunx playwright install chromium` to set up.
+- Run `bun run lint:ci`, `bun run typecheck`, `bun run test`, and `bun run build`
+  to match CI. Run `bun run test src/combobox.test.tsx` to focus on one file.
 
 ## Gotchas
 
 DataTable:
 - Unwrap reactive props with `read()`.
 - TanStack state derives from props; no TanStack type is public.
-- Column sizing is local state (widths may be CSS lengths); `onColumnWidthsChange`
-  fires only after a drag ends.
+- Column sizing is local state. Column definitions accept CSS lengths.
+  Report pixel widths through `onColumnWidthsChange` when a resize drag ends,
+  on keyboard resize or autofit, and when applying a layout. Reset emits `{}`.
 
 FilterTable: both tab panels stay mounted to keep table state.

@@ -8,8 +8,9 @@ default English texts (defaults in parentheses).
 
 ## DataTable
 
-Doesn't fetch or navigate. Reactive props accept `T | Accessor<T>`. Cell content:
-`getCell` → `column.getValue` → `null`.
+The caller handles fetching and navigation. Props typed as `T | Accessor<T>`
+accept either a value or a getter. Cells use `getCell(row, column)`, falling back
+to `column.getValue(row)` and then `null`. A column key alone leaves the cell blank.
 
 ```tsx
 <DataTable
@@ -81,7 +82,9 @@ arrow beside "Columns" (needs `showColumnCustomizer`). Its menu lists the layout
 ### Column widths
 `resizableColumns` adds handles: drag, ArrowLeft/Right, double-click/Enter to fit.
 
-- `onColumnWidthsChange` gets all visible widths (px) after each resize, `{}` on `Reset`.
+- `onColumnWidthsChange` reports pixel widths once at the end of a resize drag,
+  after each keyboard resize or autofit, and when a layout is applied. Reset
+  reports `{}`. Restoring `columnWidths` directly does not trigger the callback.
 - `columnWidths` restores and may arrive after mount; each value replaces the
   widths, `{}` means automatic. Not strict control. Unset columns fit their content.
 - Restored widths ignore `minWidth`/`maxWidth`.
@@ -132,7 +135,9 @@ Server-side only: `rows` is the current page.
 
 ## FilterTable
 
-`DataTable` (all props pass through) in Results/Filters tabs.
+`FilterTable` accepts `DataTable` props except `toolbar`, which it supplies itself.
+`class` applies to the outer wrapper. The Results and Filters panels stay mounted
+when you switch tabs, preserving the table's sort and column state.
 
 ```tsx
 const filters: FilterTableFilter<Device>[] = [
@@ -229,15 +234,22 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
 />
 ```
 
-- Typing filters `label` and `detail`. Escape doesn't propagate (enclosing dialogs
-  stay open).
+- Typing searches labels and detail cells for a case-insensitive substring.
+  Arrow keys wrap through the list. Enter picks the highlight. Tab picks it
+  and moves focus, skipping the add action. Escape closes the list and keeps
+  an enclosing dialog open.
+- Option values can be numbers or strings. Pass the selected value as a string.
+  `onChange` receives a string, and omitting it makes the control read-only.
+- `autofocus` focuses the input on mount. `describedBy` sets `aria-describedby`.
 - The open list and the preview are popovers in the top layer: no ancestor's
-  `overflow` clips them. The list opens below the input, or above it with more
-  room there, and follows it on scroll. The list sets `--combobox-anchor-width`
+  `overflow` clips them. The list follows the input on scroll. It opens above
+  when less than 200 px is available below and there is more room above.
+  The list sets `--combobox-anchor-width`
   (the input's width), e.g. `min-width: var(--combobox-anchor-width)` for a list
   wider than the input; `%` sizes refer to the viewport.
-- `detail`: string or string array, one aligned column per entry (`''` = empty cell).
-  A `{ text, icon }` cell shows a glyph before its text (e.g. `{ text: site, icon: IconMapPin }`).
+- `detail` accepts one `ComboboxDetail` or a readonly array of them. Each cell
+  can be a string or `{ text, icon? }`. Array entries align in columns across
+  options. Use `''` to leave a cell empty.
 - `onAdd` pins an add entry last; gets the trimmed search text.
 - Option `icon`: any `Component<{ size?: number }>`. `preview`: a `Component` shown
   beside the list while highlighted, `aria-hidden`. `previewAtCursor` shows it at
@@ -248,13 +260,18 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
   (`No matching objects`), `addLabel` (`Add`).
 - `freeText`: any text is the value, the options are suggestions. Typing calls
   `onChange(text)`; the list filters by the typed text and hides when nothing
-  matches. Nothing is highlighted until arrowed to, so Enter and Tab keep the text.
-  `emptyLabel` is ignored.
+  matches unless the add action is available. Typing clears the highlight, so
+  Enter and Tab keep the text until you highlight a suggestion.
+  Picking a suggestion passes its value as a string. `emptyLabel` is ignored.
 
 ### MultiCombobox
 
-`Combobox` props minus `value`/`emptyLabel`, plus `values: string[]` and
-`onChange(values)`. Picks become removable chips and leave the list, which stays
+`MultiCombobox` shares `ComboboxBaseProps` with `Combobox`. It takes
+`values: string[]` in selection order and an optional `onChange(values)`.
+Omit the callback for read-only chips. The single-select props `value`,
+`emptyLabel` and `freeText` are unavailable.
+
+Picks become removable chips and leave the list, which stays
 open. Backspace in the empty search removes the last chip. Tab adds the highlighted
 option only if it was typed or arrowed to since the last pick, then closes the list.
 
@@ -396,8 +413,8 @@ and action clicks; call `event.preventDefault()` to route in-app.
 - Items: `active` highlights and sets `aria-current="page"`; you decide which.
 - `actions` show on hover, focus or when active; one without `href` is disabled.
   Unhandled action clicks navigate with `location.assign`.
-- Headings fold their group: uncontrolled (saved under `storageKey`, ids default
-  to `label`) or controlled via `foldedGroups`/`onFoldedGroupsChange`. A group
+- Headings fold their group: uncontrolled (saved under `storageKey`) or controlled
+  via `foldedGroups`/`onFoldedGroupsChange`. The group `id` defaults to `label`. A group
   without `label` has no heading; groups without items are skipped.
 - `collapsed` shows the icon rail: labels become tooltips and accessible names,
   headings dividers, actions are hidden, and every group shows. Keep the state
@@ -437,9 +454,10 @@ app) and chain to `--primary`, `--border`, `--surface`, `--surface-hover`,
 - `--combobox-*`: `border`, `bg`, `panel-bg`, `hover-bg`, `muted`, `accent`, `chip-bg`
 - `--search-bar-*`: `border`, `bg`, `muted`, `hover-bg`
 - `--pill-*`: `bg`, `color`, `border` (override both variants)
-- `--segmented-control-*`: `border`, `bg`, `selected-bg`, `muted`, `accent`, `min-width`
+- `--segmented-control-*`: `border`, `bg`, `selected-bg`, `muted`, `accent`, `min-width`,
+  `badge-bg`, `badge-color`
 - `--color-input-*`: `border`, `bg`
 - `--modal-*`: `width` (`32rem`), `drawer-width` (`21rem`), `border`, `bg`,
   `backdrop`, `muted`, `hover-bg`
 - `--nav-sidebar-*`: `width` (`13rem`), `collapsed-width` (`calc(2rem + 23px)`),
-  `border`, `bg`, `muted`, `hover-bg`, `active-bg`
+  `border`, `bg`, `muted`, `hover-bg`, `active-bg`, `peek-shadow`, `peek-z-index`

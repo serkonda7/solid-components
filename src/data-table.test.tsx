@@ -845,7 +845,7 @@ test('saved layouts restore visibility, order, and widths', () => {
 				name: 'Compact',
 				layout: {
 					visibleColumns: ['name', 'id', 'gone'],
-					columnOrder: ['id', 'name'],
+					columnOrder: ['gone', 'id', 'id', 'name'],
 					columnWidths: { id: 80.4, name: 150, price: 999 },
 				},
 			},
