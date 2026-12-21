@@ -3,7 +3,6 @@ printWidth = 100
 semi = false
 singleQuote = true
 trailingComma = "all"
-useTabs = true
 
 [lint.rules]
 "jsx-a11y/click-events-have-key-events" = "warn"

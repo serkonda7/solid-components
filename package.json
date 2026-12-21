@@ -29,8 +29,8 @@
   "types": "./dist/index.d.ts",
   "files": ["dist/", "docs.md"],
   "scripts": {
-    "lint": "bun lint --no-script --fix '**/*.{ts,tsx}' && bun fmt '**/*.{ts,tsx,css}'",
-    "lint:ci": "bun lint --no-script --max-warnings=0 '**/*.{ts,tsx}' && bun fmt --check '**/*.{ts,tsx,css}'",
+    "lint": "bun lint --no-script --fix '**/*.{ts,tsx}' && bun fmt '**/*.{ts,tsx,css,html}'",
+    "lint:ci": "bun lint --no-script --max-warnings=0 '**/*.{ts,tsx}' && bun fmt --check '**/*.{ts,tsx,css,html}'",
     "typecheck": "bun check",
     "test": "vitest run",
     "examples": "vite --config examples/vite.config.ts",
