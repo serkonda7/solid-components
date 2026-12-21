@@ -29,8 +29,8 @@
   "types": "./dist/index.d.ts",
   "files": ["dist/", "docs.md"],
   "scripts": {
-    "lint": "biome check --write",
-    "lint:ci": "biome ci",
+    "lint": "bun lint --no-script --fix '**/*.{ts,tsx}' && bun fmt '**/*.{ts,tsx,css}'",
+    "lint:ci": "bun lint --no-script --max-warnings=0 '**/*.{ts,tsx}' && bun fmt --check '**/*.{ts,tsx,css}'",
     "typecheck": "bun check",
     "test": "vitest run",
     "examples": "vite --config examples/vite.config.ts",
@@ -44,7 +44,6 @@
   },
   "packageManager": "bun@1.5.0",
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
     "@tabler/icons-solidjs": "~3.61.0",
     "@types/bun": "1.5.0",
     "@vitest/browser-playwright": "~5.1.2",

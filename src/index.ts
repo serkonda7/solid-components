@@ -5,10 +5,7 @@
  * from the package root.
  */
 
-export {
-	ColorInput,
-	type ColorInputProps,
-} from './color-input'
+export { ColorInput, type ColorInputProps } from './color-input'
 export {
 	Combobox,
 	type ComboboxBaseProps,
@@ -45,10 +42,7 @@ export {
 	parseFilterTableSelect,
 	resolveFilterTableDate,
 } from './filter-table'
-export {
-	Modal,
-	type ModalProps,
-} from './modal'
+export { Modal, type ModalProps } from './modal'
 export {
 	NavSidebar,
 	type NavSidebarAction,
@@ -58,14 +52,8 @@ export {
 	NavSidebarToggle,
 	type NavSidebarToggleProps,
 } from './nav-sidebar'
-export {
-	Pill,
-	type PillProps,
-} from './pill'
-export {
-	SearchBar,
-	type SearchBarProps,
-} from './search-bar'
+export { Pill, type PillProps } from './pill'
+export { SearchBar, type SearchBarProps } from './search-bar'
 export {
 	SegmentedControl,
 	type SegmentedControlOption,

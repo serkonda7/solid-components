@@ -456,8 +456,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 
 	function optionRow(option: ComboboxOption, index: () => number): JSX.Element {
 		return (
-			// biome-ignore lint/a11y/useKeyWithClickEvents: keyboard selection runs through the combobox input (aria-activedescendant)
-			// biome-ignore lint/a11y/useFocusableInteractive: focus stays in the combobox input
+			// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- The input handles keyboard selection via aria-activedescendant.
 			<div
 				id={optionId(index())}
 				data-index={index()}
@@ -499,8 +498,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 
 	function addRow(): JSX.Element {
 		return (
-			// biome-ignore lint/a11y/useKeyWithClickEvents: keyboard selection runs through the combobox input (aria-activedescendant)
-			// biome-ignore lint/a11y/useFocusableInteractive: focus stays in the combobox input
+			// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/interactive-supports-focus -- The input handles keyboard selection via aria-activedescendant.
 			<div
 				id={optionId(addIndex())}
 				data-index={addIndex()}
@@ -675,8 +673,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	/** Multi mode: chips and the search input share one bordered box. */
 	function control(): JSX.Element {
 		return (
-			// biome-ignore lint/a11y/useKeyWithClickEvents: the input inside handles the keyboard
-			// biome-ignore lint/a11y/noStaticElementInteractions: forwards clicks on chips and padding to the input
+			// eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- Clicks forward to the input, which handles the keyboard.
 			<div
 				class="combobox-control"
 				classList={{ 'combobox-control-disabled': props.disabled === true }}
@@ -715,6 +712,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 
 	function listbox(): JSX.Element {
 		return (
+			// eslint-disable-next-line jsx-a11y/interactive-supports-focus -- Focus stays on the combobox input.
 			<div
 				class="combobox-list"
 				classList={{ 'combobox-list-detail': hasDetail() }}
@@ -754,7 +752,6 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	}
 
 	return (
-		// biome-ignore lint/a11y/noStaticElementInteractions: hover only sets the tooltip of a truncated value
 		<div
 			ref={root}
 			// `multiple` never changes, so it goes in `class`: a reactive `class`

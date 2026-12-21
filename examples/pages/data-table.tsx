@@ -51,19 +51,17 @@ const salesColumns: DataTableColumn<Product>[] = [
 		getValue: (product) => product.name,
 		footer: () => 'Total',
 	},
-	...quarters.map(
-		(quarter, index): DataTableColumn<Product> => ({
-			key: quarter,
-			label: `${index < 2 ? 'H1' : 'H2'} ${quarter}`,
-			header: () => <span title={`Units sold in ${quarter}`}>{quarter}</span>,
-			headerGroup: index < 2 ? 'H1' : 'H2',
-			class: 'numeric',
-			sortable: true,
-			sortValue: (product) => sold(product, index),
-			getValue: (product) => sold(product, index),
-			footer: () => products.reduce((sum, product) => sum + sold(product, index), 0),
-		}),
-	),
+	...quarters.map((quarter, index): DataTableColumn<Product> => ({
+		key: quarter,
+		label: `${index < 2 ? 'H1' : 'H2'} ${quarter}`,
+		header: () => <span title={`Units sold in ${quarter}`}>{quarter}</span>,
+		headerGroup: index < 2 ? 'H1' : 'H2',
+		class: 'numeric',
+		sortable: true,
+		sortValue: (product) => sold(product, index),
+		getValue: (product) => sold(product, index),
+		footer: () => products.reduce((sum, product) => sum + sold(product, index), 0),
+	})),
 ]
 
 /** Stands in for a backend: `rows` is only ever the requested page. */

@@ -360,18 +360,15 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 	// Public row types stay unconstrained; TanStack only requires object rows.
 	type TableRow = TRow & RowData
 	const columnDefs = createMemo(() =>
-		props.columns.map(
-			(column): ColumnDef<typeof features, TableRow> => ({
-				id: column.key,
-				accessorFn: (row) =>
-					column.sortValue
-						? column.sortValue(row)
-						: (row as Record<string, unknown>)[column.key],
-				enableHiding: column.toggleable !== false,
-				sortFn: (left, right, id) =>
-					compareSortValues(left.getValue(id), right.getValue(id)),
-			}),
-		),
+		props.columns.map((column): ColumnDef<typeof features, TableRow> => ({
+			id: column.key,
+			accessorFn: (row) =>
+				column.sortValue
+					? column.sortValue(row)
+					: (row as Record<string, unknown>)[column.key],
+			enableHiding: column.toggleable !== false,
+			sortFn: (left, right, id) => compareSortValues(left.getValue(id), right.getValue(id)),
+		})),
 	)
 
 	const table = createTable<typeof features, TableRow>({
@@ -929,8 +926,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 				onKeyDown={(e) => moveByKey(e, column, index())}
 			>
 				{/* Keyboard users reach an item through its checkbox; a disabled one can't take focus, so its grip does. */}
-				{/* biome-ignore lint/a11y/useSemanticElements: the grip is where a native drag starts, which a <button> doesn't reliably do */}
-				{/* biome-ignore lint/a11y/useFocusableInteractive: tabindex is set, just not literally */}
+				{/* The grip is where a native drag starts, which a <button> doesn't reliably do */}
 				<span
 					class="data-table-customizer-grip"
 					role="button"
@@ -1012,6 +1008,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 
 	function layoutMenuContent(): JSX.Element {
 		return (
+			// eslint-disable-next-line jsx-a11y/interactive-supports-focus -- Menu items receive focus and key events bubble here.
 			<div
 				ref={layoutMenu}
 				id={layoutMenuId}
@@ -1137,7 +1134,6 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 					</th>
 				</Show>
 				<Show when={resized()}>
-					{/* biome-ignore lint/a11y/noAriaHiddenOnFocusable: an empty header cell, nothing focusable */}
 					<th class="data-table-filler" aria-hidden="true" />
 				</Show>
 			</>
@@ -1204,7 +1200,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 					</button>
 				</Show>
 				<Show when={props.resizableColumns}>
-					{/* biome-ignore lint/a11y/useSemanticElements: a focusable separator is the ARIA window-splitter pattern; <hr> can't take focus or key handlers */}
+					{/* A focusable separator is the ARIA window-splitter pattern; <hr> can't take focus or key handlers */}
 					<span
 						class="data-table-resize-handle"
 						role="separator"
@@ -1288,10 +1284,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 
 	function skeletonRow(): JSX.Element {
 		const skeleton = () => <span class="data-table-skeleton" />
-		return (
-			// biome-ignore lint/a11y/noAriaHiddenOnFocusable: skeleton cells hold nothing focusable
-			<tr aria-hidden="true">{rowCells(skeleton, skeleton)}</tr>
-		)
+		return <tr aria-hidden="true">{rowCells(skeleton, skeleton)}</tr>
 	}
 
 	const pagination = () => read(props.pagination)

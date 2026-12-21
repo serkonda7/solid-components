@@ -181,8 +181,7 @@ export interface FilterTableOwnProps<TRow> {
 }
 
 export interface FilterTableProps<TRow>
-	extends Omit<DataTableProps<TRow>, 'toolbar'>,
-		FilterTableOwnProps<TRow> {}
+	extends Omit<DataTableProps<TRow>, 'toolbar'>, FilterTableOwnProps<TRow> {}
 
 /** Reserved: no filter may use this key. */
 const QUICK_SEARCH_KEY = 'q'
