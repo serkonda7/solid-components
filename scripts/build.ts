@@ -17,7 +17,19 @@ const vite = spawn([
 	'--mode',
 	production ? 'production' : 'development',
 ])
-const declaration = spawn(['tsc', '--project', 'tsconfig.build.json'])
+// Only publish declarations from this build. Vite compiles the Solid JSX.
+const declaration = (async () => {
+	const { outputs } = await Bun.build({
+		entrypoints: ['./src/index.ts', './src/vite.ts'],
+		tsconfig: './tsconfig.build.json',
+		packages: 'external',
+		dts: true,
+	})
+	for (const output of outputs) {
+		if (output.kind === 'declaration') await Bun.write(`dist/${output.path}`, output)
+	}
+	return 0
+})()
 
 // The Vite plugin runs in Node, so it is bundled separately from the browser entry.
 const plugin = (async () => {
