@@ -1049,6 +1049,28 @@ scroll away with the table. */
 	max-width: 40rem;
 }
 
+.filter-table-saved-field {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.filter-table-saved-field > :first-child {
+	flex: 1;
+	min-width: 0;
+}
+
+/* Lays its groups and actions out in the grid of `.filter-table-form`. */
+.filter-table-form-fields {
+	display: contents;
+}
+
+/* The save form under the filter form, lined up with its actions. */
+.filter-table-form .filter-table-save {
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+
 /* Groups are plain sections: a muted heading, separated by a thin rule. */
 .filter-table-fieldset {
 	display: grid;

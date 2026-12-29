@@ -1026,7 +1026,7 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 					role="menuitem"
 					class="data-table-layout-item"
 					tabindex="-1"
-					onClick={layouts.startNaming}
+					onClick={() => layouts.startNaming()}
 				>
 					<span class="data-table-layout-check" aria-hidden="true">
 						<IconDeviceFloppy size={14} />

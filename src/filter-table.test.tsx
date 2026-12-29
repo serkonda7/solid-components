@@ -292,7 +292,8 @@ test('saved filters are applied, saved, and cleared', async () => {
 	// No saved filter matches the edited values any more.
 	expect(picker.value).toBe('')
 
-	container.querySelector<HTMLButtonElement>('.filter-table-pill-save')?.click()
+	tab(container, 'Filters').click()
+	container.querySelector<HTMLButtonElement>('.filter-table-form-save')?.click()
 	const name = container.querySelector<HTMLInputElement>('input[aria-label="Filter name"]')
 	if (!name) throw new Error('No name input')
 	type(name, ' Spotlights ')
@@ -315,12 +316,122 @@ test('saved filters are applied, saved, and cleared', async () => {
 	expect(picker.value).toBe('')
 })
 
+test('the filter form edits, copies, and deletes saved filters', () => {
+	const onSavedChange = vi.fn()
+	const onChange = vi.fn()
+	const container = document.createElement('div')
+	document.body.append(container)
+	dispose = render(() => {
+		const [saved, setSaved] = createSignal<FilterTableSavedFilter[]>([
+			{ name: 'Lights', values: { category: ['Lighting'], q: 'l' }, layout: 'Slim' },
+			{ name: 'Sound', values: { category: ['Audio'] } },
+		])
+		return (
+			<FilterTable
+				rows={rows}
+				columns={columns}
+				filters={filters}
+				getRowId={(row) => row.id}
+				onFilterValuesChange={onChange}
+				savedLayouts={[
+					{ name: 'Slim', layout: { visibleColumns: ['name'], columnOrder: ['name'] } },
+				]}
+				savedFilters={saved}
+				onSavedFiltersChange={(next) => {
+					onSavedChange(next)
+					setSaved(next)
+				}}
+			/>
+		)
+	}, container)
+	const button = (selector: string) => {
+		const found = container.querySelector<HTMLButtonElement>(selector)
+		if (!found) throw new Error(`No ${selector}`)
+		return found
+	}
+	const saveAs = (expected: string, name: string) => {
+		button('.filter-table-form-save').click()
+		const field = container.querySelector<HTMLInputElement>('input[aria-label="Filter name"]')
+		if (!field) throw new Error('No name input')
+		expect(field.value).toBe(expected)
+		type(field, name)
+		button('.filter-table-save button[type="submit"]').click()
+		expect(container.querySelector('.filter-table-save')).toBeNull()
+	}
+
+	tab(container, 'Filters').click()
+	expect(button('.filter-table-form-save').disabled).toBe(true)
+	const picker = input(container, 'Saved filters')
+	type(picker, 'lights')
+	press(picker, 'Enter')
+	// Loaded into the form, not applied.
+	expect(onChange).not.toHaveBeenCalled()
+
+	type(input(container, 'Name'), 'lamp')
+	expect(picker.value).toBe('Lights')
+	saveAs('Lights', 'Lights')
+	const edited = {
+		name: 'Lights',
+		values: { category: ['Lighting'], q: 'l', name: 'lamp' },
+		layout: 'Slim',
+	}
+	const sound = { name: 'Sound', values: { category: ['Audio'] } }
+	expect(onSavedChange).toHaveBeenLastCalledWith([edited, sound])
+
+	saveAs('Lights', 'Copy')
+	expect(onSavedChange).toHaveBeenLastCalledWith([edited, sound, { ...edited, name: 'Copy' }])
+	expect(picker.value).toBe('Copy')
+
+	button('button[aria-label="Delete saved filter Copy"]').click()
+	expect(onSavedChange).toHaveBeenLastCalledWith([edited, sound])
+	expect(picker.value).toBe('')
+	expect(input(container, 'Name').value).toBe('lamp')
+	expect(container.querySelector('button[aria-label^="Delete saved filter"]')).toBeNull()
+
+	// Submitting an unedited saved filter applies it with its layout.
+	type(picker, 'lights')
+	press(picker, 'Enter')
+	expect(onChange).not.toHaveBeenCalled()
+	button('.filter-table-form button[type="submit"]').click()
+	expect(names(container)).toEqual(['Lamp'])
+	expect(container.querySelectorAll('thead th')).toHaveLength(1)
+
+	// The applied saved filter is preselected.
+	tab(container, 'Filters').click()
+	expect(picker.value).toBe('Lights')
+})
+
+test('saving is only offered in the filter form and closes with it', () => {
+	const container = document.createElement('div')
+	document.body.append(container)
+	dispose = render(
+		() => (
+			<FilterTable
+				rows={rows}
+				columns={columns}
+				filters={filters}
+				getRowId={(row) => row.id}
+				defaultFilterValues={{ name: 'lamp' }}
+				savedFilters={[]}
+			/>
+		),
+		container,
+	)
+	const results = container.querySelector('[role="tabpanel"]')
+	expect(results?.querySelector('.filter-table-pills')?.textContent).toBe('Name: lampClear all')
+	tab(container, 'Filters').click()
+	container.querySelector<HTMLButtonElement>('.filter-table-form-save')?.click()
+	expect(container.querySelectorAll('.filter-table-save')).toHaveLength(1)
+	tab(container, 'Results').click()
+	expect(container.querySelector('.filter-table-save')).toBeNull()
+})
+
 test('saving is disabled without savedFilters', () => {
 	const container = mount()
 	tab(container, 'Filters').click()
 	type(input(container, 'Name'), 'lamp')
 	container.querySelector<HTMLButtonElement>('button[type="submit"]')?.click()
-	expect(container.querySelector('.filter-table-pill-save')).toBeNull()
+	expect(container.querySelector('.filter-table-form-save')).toBeNull()
 	expect(container.querySelector('input[aria-label="Saved filters"]')).toBeNull()
 })
 

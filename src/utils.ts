@@ -81,21 +81,30 @@ export function createSavedEntries<T extends { name: string }>(options: {
 		name,
 		setName,
 		find: (name: string): T | undefined => entries()?.find((entry) => entry.name === name),
-		/** Starts naming the current state, prefilled with its saved name. */
-		startNaming(): void {
-			setName(current()?.name ?? '')
+		/** Starts naming a state, prefilled with `initial` or the current state's saved name. */
+		startNaming(initial = current()?.name ?? ''): void {
+			setName(initial)
 			setNaming(true)
 		},
 		/**
 		 * Emits the list with `create(name)` for the typed name, replacing an entry of
-		 * the same name. Returns false, saving nothing, when the name is blank.
+		 * the same name in place. Returns false, saving nothing, when the name is blank.
 		 */
 		save(create: (name: string) => T): boolean {
 			const trimmed = name().trim()
 			if (trimmed === '') return false
-			const others = (entries() ?? []).filter((entry) => entry.name !== trimmed)
-			options.onChange([...others, create(trimmed)])
+			const list = entries() ?? []
+			const entry = create(trimmed)
+			options.onChange(
+				list.some((other) => other.name === trimmed)
+					? list.map((other) => (other.name === trimmed ? entry : other))
+					: [...list, entry],
+			)
 			return true
+		},
+		/** Emits the list without the entry called `name`. */
+		remove(name: string): void {
+			options.onChange((entries() ?? []).filter((entry) => entry.name !== name))
 		},
 	}
 }

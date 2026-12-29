@@ -74,7 +74,7 @@ arrow beside "Columns" (needs `showColumnCustomizer`). Its menu lists the layout
   `storageKey` saves); columns without a width are fitted.
 - The `layout` prop applies a layout whenever a new value arrives (not strict
   control). `FilterTable` uses it for saved filters.
-- Saving replaces a same-named entry; persisting and deleting are up to you.
+- Saving replaces a same-named entry in place; persisting and deleting are up to you.
 - Keyboard: ArrowDown/Up on the arrow opens on the checked (else first/last) item;
   arrows wrap, Home/End jump, Escape closes, Tab closes. Focus returns to the arrow.
 - Texts: `savedLayoutsLabel`, `saveLayoutLabel`, `layoutNameLabel`, `cancelLabel`.
@@ -203,7 +203,13 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 
 ### Saved filters
 - `savedFilters` (`{ name, values, layout? }[]`, even `[]`) + `onSavedFiltersChange`.
-  Saving replaces a same-named entry; persisting and deleting are up to you.
+  Saving replaces a same-named entry in place; persisting is up to you.
+- Results tab: a picker applies a saved filter.
+- Filters tab: a picker loads a saved filter into the form without applying it (the
+  applied one is preselected). "Save" stores the form's values, prefilled with the
+  loaded filter's name; another name saves a copy. The trash button deletes the loaded
+  filter without confirmation and keeps its values in the form.
+- The quick search is saved along with the filters.
 - With `savedLayouts`, saving also picks a layout by name, applied with the filter
   (unknown names ignored).
 
@@ -211,7 +217,7 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 `quickSearchLabel`, `resultsLabel`, `filtersLabel`, `applyLabel`, `resetLabel`,
 `clearAllLabel`, `anyLabel`, `yesLabel`, `noLabel`, `fromLabel`, `toLabel`,
 `savedFiltersLabel`, `saveLabel`, `saveNameLabel`, `cancelLabel`,
-`clearSavedFilterLabel`, `saveLayoutChoiceLabel`, `noLayoutLabel`, `removeLabel`,
+`clearSavedFilterLabel`, `deleteSavedFilterLabel`, `saveLayoutChoiceLabel`, `noLayoutLabel`, `removeLabel`,
 `isLabel`, `isNotLabel`, `noneLabel`, `customLabel`, `conditionLabel`.
 Unset fields stay blank unless the filter has a `placeholder`; `anyLabel` (`Any`)
 only names the boolean list's clearing entry.
