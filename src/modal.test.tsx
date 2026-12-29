@@ -314,3 +314,8 @@ test('resizable has no grip on a drawer', () => {
 	const { opener } = mount({ title: 'Menu', placement: 'end', resizable: true })
 	expect(openFrom(opener).querySelector('.modal-resize')).toBeNull()
 })
+
+test('role makes it an alertdialog', () => {
+	const { opener } = mount({ title: 'Discard?', role: 'alertdialog' })
+	expect(openFrom(opener).getAttribute('role')).toBe('alertdialog')
+})

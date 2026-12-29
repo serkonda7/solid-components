@@ -246,6 +246,12 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
   an enclosing dialog open.
 - Option values can be numbers or strings. Pass the selected value as a string.
   `onChange` receives a string, and omitting it makes the control read-only.
+- Alt+ArrowDown opens and Alt+ArrowUp closes the list. Home/End jump to the
+  first/last entry while the search is empty, else they move the caret.
+- Option `disabled: true` lists it without letting it be picked; arrow keys skip it.
+- `name` submits the value with forms (`MultiCombobox`: one entry per value).
+- `invalid` sets `aria-invalid` and the `--combobox-invalid` border; validating and
+  showing the error text (linked by `describedBy`) are up to you.
 - `autofocus` focuses the input on mount. `describedBy` sets `aria-describedby`.
 - The open list and the preview are popovers in the top layer: no ancestor's
   `overflow` clips them. The list follows the input on scroll. It opens above
@@ -304,6 +310,8 @@ Controlled search input with a clear button and global Ctrl/Cmd+K focus.
 <SearchBar value={query()} onInput={setQuery} ariaLabel="Search books" />
 ```
 
+- Escape clears a filled input without closing an enclosing dialog; the clear button
+  returns focus to the input.
 - `shortcutKey` changes the key (`false` disables). `shortcutLabel` sets the hint,
   hidden on `(pointer: coarse)`.
 - Texts: `ariaLabel` (`Search`), `placeholder` (`Search…`), `clearLabel` (`Clear search`).
@@ -358,7 +366,10 @@ Controlled hex input with a native color picker swatch.
 - `onInput` gets only valid colors, as lowercase `#rrggbb`. Typing accepts `#rgb` /
   `#rrggbb` (`#` optional); invalid text reverts on blur.
 - No empty state (an invalid `value` shows black in the picker).
-- Also `disabled`. Texts: `ariaLabel` (`Color`), `pickerLabel` (`Pick color`).
+- `id` goes on the hex input, for `<label for>`; the `Color` default name is then dropped.
+- `name` submits the value with forms as `#rrggbb` (`''` if `value` is invalid).
+- `invalid` sets `aria-invalid` and the `--color-input-invalid` border.
+- Also `disabled`, `describedBy`. Texts: `ariaLabel` (`Color`), `pickerLabel` (`Pick color`).
 
 ## Modal
 
@@ -386,6 +397,8 @@ Controlled, on native `<dialog>`. Content mounts only while `open`.
   unload (use `beforeunload`); repeated Android back may bypass a veto.
 - Name it with `title` (renders an `<h2>`) or `ariaLabel`. Also `describedBy`,
   `closeLabel` (`Close`).
+- `role="alertdialog"` suits confirmations that need an answer; point `describedBy`
+  at the message.
 - Locks page scroll.
 - `placement="start"`/`"end"` makes it a full-height drawer on that edge
   (`--modal-drawer-width`, `21rem`); `id` lands on the `<dialog>`.
@@ -396,14 +409,20 @@ Controlled, on native `<dialog>`. Content mounts only while `open`.
 ## NavSidebar
 
 `<aside>` of grouped links. Doesn't route: `onNavigate(event, href)` gets item
-and action clicks; call `event.preventDefault()` to route in-app.
+and action clicks; call `event.preventDefault()` to route in-app. It also
+gets clicks with Ctrl, Cmd, Shift or Alt: return early for those so links still open
+in a new tab.
 
 ```tsx
 <NavSidebar
   ariaLabel="Main navigation"
   collapsed={rail()}
   storageKey="app:nav-folded"
-  onNavigate={(e, href) => { e.preventDefault(); navigate(href) }}
+  onNavigate={(e, href) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    navigate(href)
+  }}
   groups={[
     { items: [{ href: '/', label: 'Home', icon: IconHome, active: true }] },
     { label: 'Inventory', items: [{
@@ -450,19 +469,20 @@ loads all ~6000 icon modules.
 
 Theme via CSS vars. Fallbacks use `light-dark()` (`color-scheme` comes from your
 app) and chain to `--primary`, `--border`, `--surface`, `--surface-hover`,
-`--text-secondary` when set.
+`--text-secondary`, `--danger` when set.
 
 - `--data-table-*`: `border`, `bg`, `header-bg`, `row-hover-bg`, `skeleton-bg`,
   `max-height`, `column-line`, `group-bg`, `customizer-bg`, `customizer-hover-bg`,
   `panel-bg`
 - `--filter-table-*`: `border`, `bg`, `muted`, `accent`, `pill-bg`, `label-width`
   (`9rem`), `label-gap` (`1rem`)
-- `--combobox-*`: `border`, `bg`, `panel-bg`, `hover-bg`, `muted`, `accent`, `chip-bg`
+- `--combobox-*`: `border`, `bg`, `panel-bg`, `hover-bg`, `muted`, `accent`, `chip-bg`,
+  `invalid`
 - `--search-bar-*`: `border`, `bg`, `muted`, `hover-bg`
 - `--pill-*`: `bg`, `color`, `border` (override both variants)
 - `--segmented-control-*`: `border`, `bg`, `selected-bg`, `muted`, `accent`, `min-width`,
   `badge-bg`, `badge-color`
-- `--color-input-*`: `border`, `bg`
+- `--color-input-*`: `border`, `bg`, `invalid`
 - `--modal-*`: `width` (`32rem`), `drawer-width` (`21rem`), `border`, `bg`,
   `backdrop`, `muted`, `hover-bg`
 - `--nav-sidebar-*`: `width` (`13rem`), `collapsed-width` (`calc(2rem + 23px)`),

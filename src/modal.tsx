@@ -18,6 +18,11 @@ export interface ModalProps {
 	title?: JSX.Element
 	/** Accessible name when there is no `title`. */
 	ariaLabel?: string
+	/**
+	 * `alertdialog` for a confirmation or error that needs an answer, so assistive
+	 * technology announces it as urgent. Defaults to `dialog`.
+	 */
+	role?: 'dialog' | 'alertdialog'
 	/** Id of an element describing the modal, for `aria-describedby`. */
 	describedBy?: string
 	/** Rendered below the body, e.g. action buttons. */
@@ -137,7 +142,8 @@ function ModalDialog(props: ModalProps): JSX.Element {
 	}
 
 	function onKeyDown(e: KeyboardEvent): void {
-		if (e.key !== 'Escape') return
+		// While composing, Escape cancels the input method's text.
+		if (e.key !== 'Escape' || e.isComposing) return
 		// Also suppresses the native cancel, so the dialog only closes through `open`.
 		e.preventDefault()
 		e.stopPropagation()
@@ -148,6 +154,7 @@ function ModalDialog(props: ModalProps): JSX.Element {
 		<dialog
 			ref={dialog}
 			id={props.id}
+			role={props.role}
 			class={cx(
 				'modal',
 				props.placement !== undefined &&

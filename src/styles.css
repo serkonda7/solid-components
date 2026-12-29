@@ -534,6 +534,11 @@ scroll away with the table. */
 	opacity: 0.6;
 }
 
+.combobox-input[aria-invalid='true'],
+.combobox-control:has(.combobox-input[aria-invalid='true']) {
+	border-color: var(--combobox-invalid, var(--danger, light-dark(#c62828, #ff8a80)));
+}
+
 .combobox-with-detail .combobox-input {
 	/* The `.combobox-value` overlay renders the label alongside its detail. */
 	color: transparent;
@@ -758,6 +763,11 @@ scroll away with the table. */
 
 .combobox-option-active {
 	background: var(--combobox-hover-bg, var(--surface-hover, light-dark(#f5f5f5, #292d33)));
+}
+
+.combobox-option-disabled {
+	cursor: not-allowed;
+	opacity: 0.5;
 }
 
 .combobox-option[aria-selected='true'] {
@@ -1170,6 +1180,10 @@ scroll away with the table. */
 	background: var(--color-input-bg, var(--surface, light-dark(#ffffff, #1d2024)));
 	color: inherit;
 	font: inherit;
+}
+
+.color-input-invalid .color-input-text {
+	border-color: var(--color-input-invalid, var(--danger, light-dark(#c62828, #ff8a80)));
 }
 
 .color-input-text:disabled {

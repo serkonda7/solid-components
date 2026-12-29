@@ -112,6 +112,8 @@ export interface ComboboxOption {
 	icon?: ComboboxIcon
 	/** Rendered in a panel beside the open list while this option is highlighted. */
 	preview?: Component
+	/** Listed but can't be picked; the arrow keys skip it. */
+	disabled?: boolean
 }
 
 /** Props shared by `Combobox` and `MultiCombobox`. */
@@ -119,8 +121,15 @@ export interface ComboboxBaseProps {
 	/** Input id, for pairing with an external `<label for>`. Generated when omitted. */
 	id?: string
 	options: ComboboxOption[]
+	/**
+	 * Submits the value with forms under this name. A `MultiCombobox` submits one
+	 * entry per value.
+	 */
+	name?: string
 	required?: boolean
 	disabled?: boolean
+	/** Marks the input as invalid; link the error text with `describedBy`. */
+	invalid?: boolean
 	autofocus?: boolean
 	ariaLabel?: string
 	describedBy?: string
@@ -307,6 +316,15 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	const addIndex = (): number => filtered().length
 	const count = (): number => filtered().length + (props.onAdd ? 1 : 0)
 	// Free text needs no "no matches" note: any text is fine.
+	const pickable = (index: number): boolean =>
+		(props.onAdd !== undefined && index === addIndex()) ||
+		(index in filtered() && !filtered()[index]?.disabled)
+	/** The first pickable entry from `index` on, else the last one before it, else `index`. */
+	function nearestPickable(index: number): number {
+		for (let i = index; i < count(); i++) if (pickable(i)) return i
+		for (let i = index - 1; i >= 0; i--) if (pickable(i)) return i
+		return index
+	}
 	const listShown = (): boolean => open() && (!freeText || count() > 0)
 	const editable = (): boolean => !props.disabled && props.onChange !== undefined
 	// The add entry has no option, so it never has a preview.
@@ -365,7 +383,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			setCursor(undefined)
 			setOpen(true)
 			const index = choices().findIndex((o) => String(o.value) === props.value)
-			setActive(freeText ? index : Math.max(index, 0))
+			setActive(freeText || index >= 0 ? index : nearestPickable(0))
 		})
 		void props.onOpen?.()
 	}
@@ -377,13 +395,17 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			return
 		}
 		const option = filtered()[index]
+		// Enter on a selected option that is disabled still closes the list.
+		if (option?.disabled && (multiple || String(option.value) !== props.value)) {
+			return
+		}
 		if (multiple) {
 			// Stay open for the next pick; the picked option leaves the list.
 			if (option) {
 				chosen = false
 				setQuery('')
 				props.onChange?.(String(option.value))
-				setActive(Math.min(index, Math.max(count() - 1, 0)))
+				setActive(nearestPickable(Math.min(index, Math.max(count() - 1, 0))))
 			}
 			return
 		}
@@ -395,7 +417,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 
 	function remove(value: string): void {
 		props.onRemove?.(value)
-		setActive((current) => Math.min(current, Math.max(count() - 1, 0)))
+		setActive((current) => nearestPickable(Math.min(current, Math.max(count() - 1, 0))))
 	}
 
 	function step(delta: number): void {
@@ -404,18 +426,33 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			show()
 		} else if (total > 0) {
 			// From no highlight, down starts at the first entry, up at the last.
-			const from = active() < 0 ? (delta > 0 ? -1 : 0) : active()
-			setActive(wrapIndex(from + delta, total))
+			let index = active() < 0 ? (delta > 0 ? -1 : 0) : active()
+			for (let tries = 0; tries < total; tries++) {
+				index = wrapIndex(index + delta, total)
+				if (pickable(index)) {
+					setActive(index)
+					return
+				}
+			}
 		}
 	}
 
 	function onKeyDown(e: KeyboardEvent): void {
+		// Keys that drive an input method (e.g. Enter accepting a Japanese word) aren't ours.
+		if (e.isComposing) return
 		if (multiple && e.key === 'Backspace' && editable() && query() === '') {
 			const last = values().at(-1)
 			if (last !== undefined) {
 				e.preventDefault()
 				remove(last)
 			}
+			return
+		}
+		if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+			// As in a native select: open or close without moving the highlight.
+			e.preventDefault()
+			if (e.key === 'ArrowDown') show()
+			else setOpen(false)
 			return
 		}
 		if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -429,7 +466,14 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		if (!open()) {
 			return
 		}
-		if (e.key === 'Enter') {
+		// With search text, Home and End move the caret in it instead.
+		if ((e.key === 'Home' || e.key === 'End') && query() === '') {
+			e.preventDefault()
+			if (count() === 0) return
+			setCursor(undefined)
+			chosen = true
+			setActive(nearestPickable(e.key === 'Home' ? 0 : count() - 1))
+		} else if (e.key === 'Enter') {
 			if (active() < 0) {
 				// Free text without a highlight: keep the text, let the form submit.
 				setOpen(false)
@@ -480,14 +524,18 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 				data-index={index()}
 				role="option"
 				aria-selected={!multiple && isSelected(String(option.value))}
+				aria-disabled={option.disabled || undefined}
 				classList={{
 					'combobox-option': true,
+					'combobox-option-disabled': option.disabled === true,
 					'combobox-option-active': isActive(index()),
 					'combobox-option-empty': option.value === '',
 				}}
 				// Keep focus in the input so blur doesn't close the list first.
 				onMouseDown={(e) => e.preventDefault()}
-				onMouseMove={() => setActive(index())}
+				onMouseMove={() => {
+					if (!option.disabled) setActive(index())
+				}}
 				onClick={() => pick(index())}
 			>
 				<span class="combobox-option-label">
@@ -551,6 +599,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			}
 			aria-label={props.ariaLabel}
 			aria-describedby={props.describedBy}
+			aria-invalid={props.invalid || undefined}
 			autocomplete="off"
 			// The chips, not the search text, satisfy a required multi-select.
 			required={props.required && (!multiple || values().length === 0)}
@@ -576,7 +625,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					setQuery(text)
 					chosen = text.trim() !== ''
 					if (freeText) setTyped(true)
-					setActive(freeText ? -1 : 0)
+					setActive(freeText ? -1 : nearestPickable(0))
 				})
 				if (freeText) props.onChange?.(text)
 			}}
@@ -810,6 +859,20 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 				</span>
 			</Show>
 			<IconChevronDown class="combobox-chevron" size={16} aria-hidden="true" />
+			<Show when={props.name}>
+				{(name) => (
+					<For each={multiple ? props.values : [props.value]}>
+						{(value) => (
+							<input
+								type="hidden"
+								name={name()}
+								value={value}
+								disabled={props.disabled}
+							/>
+						)}
+					</For>
+				)}
+			</Show>
 			<Show when={listShown()}>{listbox()}</Show>
 			<Show when={open() && activePreview()}>
 				{(preview) => (

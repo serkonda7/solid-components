@@ -88,6 +88,8 @@ export function ModalExample() {
 					open={discardOpen()}
 					onClose={() => answerDiscard(false)}
 					title="Discard changes?"
+					role="alertdialog"
+					describedBy="discard-message"
 					hideCloseButton
 					footer={
 						<>
@@ -100,7 +102,7 @@ export function ModalExample() {
 						</>
 					}
 				>
-					Your new name hasn't been saved.
+					<p id="discard-message">Your new name hasn't been saved.</p>
 				</Modal>
 			</section>
 		</>

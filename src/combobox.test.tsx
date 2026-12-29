@@ -324,3 +324,90 @@ test('the open list escapes a clipping ancestor and flips above without room bel
 	const above = document.querySelector<HTMLElement>('[role="listbox"]')?.getBoundingClientRect()
 	expect(above?.bottom).toBeLessThanOrEqual(input.getBoundingClientRect().top)
 })
+
+test('disabled options are listed but skipped and cannot be picked', () => {
+	const { input, value } = mount(undefined, [
+		{ value: 1, label: 'Alpha', disabled: true },
+		{ value: 2, label: 'Beta' },
+		{ value: 3, label: 'Gamma', disabled: true },
+	])
+	press(input, 'ArrowDown')
+	const rows = document.querySelectorAll<HTMLElement>('.combobox-option')
+	expect(rows[1]?.getAttribute('aria-disabled')).toBe('true')
+	press(input, 'ArrowDown')
+	expect(input.getAttribute('aria-activedescendant')).toBe('combo-option-2')
+	press(input, 'ArrowDown')
+	expect(input.getAttribute('aria-activedescendant')).toBe('combo-option-0')
+	rows[1]?.click()
+	expect(value()).toBe('')
+	expect(input.getAttribute('aria-expanded')).toBe('true')
+
+	type(input, 'alpha')
+	press(input, 'Enter')
+	expect(value()).toBe('')
+	// Typing highlights the first match that can be picked.
+	type(input, 'a')
+	press(input, 'Enter')
+	expect(value()).toBe('2')
+})
+
+test('Home and End jump in the list only while the search is empty', () => {
+	const { input } = mount()
+	press(input, 'ArrowDown')
+	press(input, 'End')
+	expect(input.getAttribute('aria-activedescendant')).toBe('combo-option-3')
+	press(input, 'Home')
+	expect(input.getAttribute('aria-activedescendant')).toBe('combo-option-0')
+	type(input, 'a')
+	press(input, 'End')
+	expect(input.getAttribute('aria-activedescendant')).toBe('combo-option-0')
+})
+
+test('Alt+ArrowDown opens and Alt+ArrowUp closes without picking', () => {
+	const { input, value } = mount()
+	const alt = (key: string) =>
+		input.dispatchEvent(
+			new KeyboardEvent('keydown', { key, altKey: true, bubbles: true, cancelable: true }),
+		)
+	alt('ArrowUp')
+	expect(input.getAttribute('aria-expanded')).toBe('false')
+	alt('ArrowDown')
+	expect(input.getAttribute('aria-expanded')).toBe('true')
+	alt('ArrowUp')
+	expect(input.getAttribute('aria-expanded')).toBe('false')
+	expect(value()).toBe('')
+})
+
+test('Enter during input method composition does not pick', () => {
+	const { input, value } = mount()
+	type(input, 'beta')
+	input.dispatchEvent(
+		new KeyboardEvent('keydown', { key: 'Enter', isComposing: true, bubbles: true }),
+	)
+	expect(value()).toBe('')
+	expect(input.getAttribute('aria-expanded')).toBe('true')
+	press(input, 'Enter')
+	expect(value()).toBe('2')
+})
+
+test('name submits the values with forms and invalid marks the input', () => {
+	const form = document.createElement('form')
+	document.body.append(form)
+	const [disabled, setDisabled] = createSignal(false)
+	dispose = render(
+		() => (
+			<>
+				<Combobox name="one" value="2" options={options} invalid disabled={disabled()} />
+				<MultiCombobox name="many" values={['3', '1']} options={options} />
+			</>
+		),
+		form,
+	)
+	expect(new FormData(form).getAll('one')).toEqual(['2'])
+	expect(new FormData(form).getAll('many')).toEqual(['3', '1'])
+	const [one, many] = form.querySelectorAll('.combobox-input')
+	expect(one?.getAttribute('aria-invalid')).toBe('true')
+	expect(many?.hasAttribute('aria-invalid')).toBe(false)
+	setDisabled(true)
+	expect(new FormData(form).has('one')).toBe(false)
+})

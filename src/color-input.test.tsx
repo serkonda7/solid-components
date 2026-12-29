@@ -103,3 +103,24 @@ test('a shorthand value is expanded for the picker', () => {
 	const { picker } = mount('#f00')
 	expect(picker.value).toBe('#ff0000')
 })
+
+test('submits the normalized color, not a draft, and supports an external label', () => {
+	const form = document.createElement('form')
+	document.body.append(form)
+	dispose = render(
+		() => (
+			<>
+				<label for="accent">Accent</label>
+				<ColorInput id="accent" name="accent" value="#F00" onInput={() => {}} invalid />
+			</>
+		),
+		form,
+	)
+	const text = form.querySelector<HTMLInputElement>('.color-input-text')
+	if (!text) throw new Error('No text input')
+	type(text, '#12')
+	expect(new FormData(form).getAll('accent')).toEqual(['#ff0000'])
+	expect(text.labels?.[0]?.textContent).toBe('Accent')
+	expect(text.hasAttribute('aria-label')).toBe(false)
+	expect(text.getAttribute('aria-invalid')).toBe('true')
+})

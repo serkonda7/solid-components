@@ -13,6 +13,7 @@ const roomOptions: ComboboxOption[] = [
 	label,
 	detail: [chain, { text: site, icon: IconMapPin }],
 	icon: IconDoor,
+	disabled: label === 'Goods in',
 }))
 
 export function ComboboxExample() {
@@ -53,7 +54,10 @@ export function ComboboxExample() {
 			</section>
 
 			<h2>Detail columns</h2>
-			<p>Muted columns after the label, here the path and site of each room.</p>
+			<p>
+				Muted columns after the label, here the path and site of each room. Goods in is
+				<code>disabled</code>.
+			</p>
 			<section class="combobox-demo">
 				<label for="room-combobox">Room</label>
 				<Combobox

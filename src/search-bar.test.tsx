@@ -1,7 +1,7 @@
 import { createSignal } from 'solid-js'
 import { render } from 'solid-js/web'
-import { afterEach, expect, test } from 'vitest'
-import { SearchBar } from '.'
+import { afterEach, expect, test, vi } from 'vitest'
+import { Modal, SearchBar } from '.'
 import './styles.css'
 
 let dispose: (() => void) | undefined
@@ -95,4 +95,38 @@ test('removes the global listener on dispose', () => {
 	const event = press({ key: 'k', ctrlKey: true })
 	expect(event.defaultPrevented).toBe(false)
 	expect(document.activeElement).not.toBe(input)
+})
+
+test('the clear button returns focus to the input', () => {
+	const { input } = mount()
+	type(input, 'abc')
+	const clear = document.querySelector<HTMLButtonElement>('.search-bar-clear')
+	clear?.focus()
+	clear?.click()
+	expect(document.activeElement).toBe(input)
+})
+
+test('Escape clears a filled input before it closes an enclosing modal', () => {
+	const container = document.createElement('div')
+	document.body.append(container)
+	const [value, setValue] = createSignal('abc')
+	const onClose = vi.fn()
+	dispose = render(
+		() => (
+			<Modal open onClose={onClose} ariaLabel="Find">
+				<SearchBar value={value()} onInput={setValue} />
+			</Modal>
+		),
+		container,
+	)
+	const input = document.querySelector<HTMLInputElement>('.search-bar-input')
+	const escape = () =>
+		input?.dispatchEvent(
+			new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+		)
+	escape()
+	expect(value()).toBe('')
+	expect(onClose).not.toHaveBeenCalled()
+	escape()
+	expect(onClose).toHaveBeenCalledOnce()
 })

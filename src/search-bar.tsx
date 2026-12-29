@@ -25,7 +25,7 @@ export interface SearchBarProps {
 /**
  * Search input with a leading icon, a clear button while filled, and a global
  * Ctrl/Cmd+K shortcut that focuses and selects it. While the input is empty a
- * `<kbd>` hint shows the shortcut (hidden on touch devices).
+ * `<kbd>` hint shows the shortcut (hidden on touch devices). Escape clears it.
  */
 export function SearchBar(props: SearchBarProps): JSX.Element {
 	let input: HTMLInputElement | undefined
@@ -43,6 +43,20 @@ export function SearchBar(props: SearchBarProps): JSX.Element {
 		input.select()
 	}
 
+	function clear(): void {
+		props.onInput('')
+		// The clear button unmounts with the text; don't lose focus to the page.
+		input?.focus()
+	}
+
+	/** Escape clears first; only in an empty input does it reach e.g. an enclosing dialog. */
+	function onInputKeyDown(e: KeyboardEvent): void {
+		if (e.key !== 'Escape' || e.isComposing || !props.value) return
+		e.preventDefault()
+		e.stopPropagation()
+		clear()
+	}
+
 	onMount(() => listenOnDocument('keydown', onKeyDown))
 
 	return (
@@ -58,6 +72,7 @@ export function SearchBar(props: SearchBarProps): JSX.Element {
 					shortcutKey() === false ? undefined : `Control+${keyLabel()} Meta+${keyLabel()}`
 				}
 				onInput={(e) => props.onInput(e.currentTarget.value)}
+				onKeyDown={onInputKeyDown}
 			/>
 			<Show when={!props.value && shortcutKey() !== false}>
 				<kbd class="search-bar-shortcut">{hint()}</kbd>
@@ -67,7 +82,7 @@ export function SearchBar(props: SearchBarProps): JSX.Element {
 					type="button"
 					class="search-bar-clear"
 					aria-label={props.clearLabel ?? 'Clear search'}
-					onClick={() => props.onInput('')}
+					onClick={clear}
 				>
 					<IconX size={15} aria-hidden="true" />
 				</button>

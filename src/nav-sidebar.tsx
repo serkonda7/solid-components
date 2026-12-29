@@ -63,6 +63,8 @@ export interface NavSidebarProps {
 	/**
 	 * Called on an item or action click. Call `event.preventDefault()` to route
 	 * in-app; without it links navigate natively and actions via `location.assign`.
+	 * Also gets clicks with Ctrl, Cmd, Shift or Alt: return early for those to let
+	 * the browser open a new tab or window.
 	 */
 	onNavigate?: (event: MouseEvent, href: string) => void
 	/** Ids of folded groups; makes folding controlled. */

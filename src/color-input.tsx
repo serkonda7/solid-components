@@ -1,5 +1,5 @@
 import type { JSX } from 'solid-js'
-import { createSignal } from 'solid-js'
+import { createSignal, Show } from 'solid-js'
 import { cx } from './utils'
 
 export interface ColorInputProps {
@@ -7,10 +7,18 @@ export interface ColorInputProps {
 	value: string
 	/** Receives valid colors only, normalized to lowercase `#rrggbb`. */
 	onInput: (value: string) => void
-	/** Accessible name of the hex input. Defaults to `Color`. */
+	/** Accessible name of the hex input. Defaults to `Color`, or to the label when `id` is set. */
 	ariaLabel?: string
 	/** Accessible name of the color picker. Defaults to `Pick color`. */
 	pickerLabel?: string
+	/** Id of the hex input, for pairing with an external `<label for>`. */
+	id?: string
+	/** Submits the color with forms under this name, as `#rrggbb` (`''` if `value` is invalid). */
+	name?: string
+	/** Marks the hex input as invalid; link the error text with `describedBy`. */
+	invalid?: boolean
+	/** Id of an element describing the hex input, for `aria-describedby`. */
+	describedBy?: string
 	disabled?: boolean
 	class?: string
 }
@@ -30,7 +38,7 @@ export function ColorInput(props: ColorInputProps): JSX.Element {
 	const [draft, setDraft] = createSignal<string>()
 
 	return (
-		<div class={cx('color-input', props.class)}>
+		<div class={cx('color-input', props.invalid && 'color-input-invalid', props.class)}>
 			<input
 				type="color"
 				class="color-input-picker"
@@ -40,9 +48,13 @@ export function ColorInput(props: ColorInputProps): JSX.Element {
 				onInput={(e) => props.onInput(e.currentTarget.value)}
 			/>
 			<input
+				id={props.id}
 				class="color-input-text"
 				value={draft() ?? props.value}
-				aria-label={props.ariaLabel ?? 'Color'}
+				// With an `id`, an external label names the input; aria-label would override it.
+				aria-label={props.ariaLabel ?? (props.id === undefined ? 'Color' : undefined)}
+				aria-describedby={props.describedBy}
+				aria-invalid={props.invalid || undefined}
 				autocomplete="off"
 				spellcheck={false}
 				disabled={props.disabled}
@@ -54,6 +66,16 @@ export function ColorInput(props: ColorInputProps): JSX.Element {
 				}}
 				onBlur={() => setDraft(undefined)}
 			/>
+			<Show when={props.name}>
+				{(name) => (
+					<input
+						type="hidden"
+						name={name()}
+						value={normalizeHex(props.value) ?? ''}
+						disabled={props.disabled}
+					/>
+				)}
+			</Show>
 		</div>
 	)
 }
