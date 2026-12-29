@@ -40,6 +40,7 @@ These components are available:
 - `FilterTable` - `DataTable` with filtering: quick search, a grouped filter form, and removable filter pills.
 - `Combobox` - searchable, accessible dropdown with keyboard navigation, option icons and previews, detail columns, and an optional "Add …" entry.
 - `MultiCombobox` - searchable multi-select with removable chips and optional drag reordering.
+- `DropdownMenu` - button that opens a menu of actions, with keyboard navigation, icons, headings and separators.
 - `ColorInput` - hex color input with a native color picker swatch.
 - `Modal` - controlled modal dialog with focus trapping and restore, a close button, Escape and backdrop-click closing.
 - `NavSidebar` and `NavSidebarToggle` - grouped navigation with collapsible sections and an icon rail.

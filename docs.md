@@ -371,6 +371,43 @@ Controlled hex input with a native color picker swatch.
 - `invalid` sets `aria-invalid` and the `--color-input-invalid` border.
 - Also `disabled`, `describedBy`. Texts: `ariaLabel` (`Color`), `pickerLabel` (`Pick color`).
 
+## DropdownMenu
+
+Button that opens a menu of actions (row "⋯" menus, "Export ▾", "New").
+
+```tsx
+<DropdownMenu
+  class="icon-btn"
+  ariaLabel={`More actions for ${device.name}`}
+  items={[
+    { label: 'Clone', icon: IconCopy, onSelect: clone },
+    'separator',
+    canDelete() && { label: 'Delete', icon: IconTrash, danger: true, onSelect: remove },
+  ]}
+>
+  <IconDots size={16} />
+</DropdownMenu>
+```
+
+- `children` is the trigger's content. The trigger has no styles: `class` and other
+  button attributes (`title`, `disabled`, `id`, `data-*`, `ref`) go to it;
+  `aria-expanded` is there to style a caret. `onClick`/`onKeyDown` are not available.
+- Entries: items, `{ heading }`, `'separator'`. Falsy entries are skipped, as are
+  separators left at the start, the end or in a row.
+- Without any item nothing renders, not even the trigger.
+- Items: `icon`, `detail` (muted, at the end of the row), `danger`, `disabled`
+  (arrow keys skip it), `class`.
+- `onSelect` runs after the menu closed and focus returned to the trigger, so a
+  `Modal` opened there returns focus to the trigger too.
+- `align`: `end` (default) or `start` edge of the trigger. The menu opens above when it
+  doesn't fit below and there is more room above, scrolls when too long, and follows
+  the trigger on scroll. `menuClass` is added to the menu.
+- A popover in the top layer: no ancestor's `overflow` clips it, and it opens above a
+  `Modal`. Escape closes it and keeps an enclosing dialog open.
+- Keyboard: ArrowDown/Up on the trigger opens on the first/last item; in the menu arrows
+  wrap, Home/End jump, a letter goes to the next item starting with it, Tab closes and
+  moves on.
+
 ## Modal
 
 Controlled, on native `<dialog>`. Content mounts only while `open`.
@@ -478,6 +515,7 @@ app) and chain to `--primary`, `--border`, `--surface`, `--surface-hover`,
   (`9rem`), `label-gap` (`1rem`)
 - `--combobox-*`: `border`, `bg`, `panel-bg`, `hover-bg`, `muted`, `accent`, `chip-bg`,
   `invalid`
+- `--dropdown-menu-*`: `border`, `bg`, `hover-bg`, `muted`, `danger`
 - `--search-bar-*`: `border`, `bg`, `muted`, `hover-bg`
 - `--pill-*`: `bg`, `color`, `border` (override both variants)
 - `--segmented-control-*`: `border`, `bg`, `selected-bg`, `muted`, `accent`, `min-width`,

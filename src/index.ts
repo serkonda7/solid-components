@@ -28,6 +28,13 @@ export {
 	type DataTableSortDirection,
 } from './data-table'
 export {
+	DropdownMenu,
+	type DropdownMenuEntry,
+	type DropdownMenuHeading,
+	type DropdownMenuItem,
+	type DropdownMenuProps,
+} from './dropdown-menu'
+export {
 	FILTER_TABLE_DATE_PRESETS,
 	FILTER_TABLE_EMPTY,
 	FilterTable,

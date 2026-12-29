@@ -1,10 +1,13 @@
 import {
 	IconBuilding,
+	IconCopy,
 	IconHome,
 	IconLayoutGrid,
 	IconList,
+	IconPencil,
 	IconServer,
 	IconTable,
+	IconTrash,
 } from '@tabler/icons-solidjs'
 import { For, type JSX } from 'solid-js'
 import {
@@ -57,6 +60,24 @@ function ModalPreview() {
 	)
 }
 
+/** Static copy of the open menu: the real one opens in the top layer. */
+function DropdownMenuPreview() {
+	return (
+		<div class="dropdown-menu overview-dropdown-menu">
+			<button type="button" class="dropdown-menu-item">
+				<IconPencil size={16} /> Edit
+			</button>
+			<button type="button" class="dropdown-menu-item">
+				<IconCopy size={16} /> Clone
+			</button>
+			<hr class="dropdown-menu-separator" />
+			<button type="button" class="dropdown-menu-item dropdown-menu-item-danger">
+				<IconTrash size={16} /> Delete
+			</button>
+		</div>
+	)
+}
+
 const previews: Record<string, () => JSX.Element> = {
 	'data-table': () => (
 		<DataTable
@@ -76,6 +97,7 @@ const previews: Record<string, () => JSX.Element> = {
 		/>
 	),
 	combobox: () => <Combobox value="1" onChange={() => {}} options={productOptions} />,
+	'dropdown-menu': DropdownMenuPreview,
 	modal: ModalPreview,
 	'nav-sidebar': () => (
 		<div class="overview-nav-sidebar">

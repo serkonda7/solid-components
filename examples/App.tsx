@@ -3,6 +3,7 @@ import { Dynamic } from 'solid-js/web'
 import { ColorInputExample } from './pages/color-input'
 import { ComboboxExample } from './pages/combobox'
 import { DataTableExample } from './pages/data-table'
+import { DropdownMenuExample } from './pages/dropdown-menu'
 import { FilterTableExample } from './pages/filter-table'
 import { ModalExample } from './pages/modal'
 import { NavSidebarExample } from './pages/nav-sidebar'
@@ -33,6 +34,12 @@ const examples = [
 		label: 'Combobox',
 		description: 'Searchable single and multi select with keyboard support.',
 		component: ComboboxExample,
+	},
+	{
+		id: 'dropdown-menu',
+		label: 'DropdownMenu',
+		description: 'Button that opens a menu of actions, with icons and separators.',
+		component: DropdownMenuExample,
 	},
 	{
 		id: 'modal',
@@ -123,7 +130,7 @@ export default function App() {
 					Clear local storage
 				</button>
 			</nav>
-			<main classList={{ wide: page().id === 'filter-table' }}>
+			<main classList={{ wide: ['', 'filter-table'].includes(page().id) }}>
 				<Dynamic component={page().component} />
 			</main>
 		</div>

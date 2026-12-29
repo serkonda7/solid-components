@@ -196,6 +196,12 @@ button:hover {
 	gap: 8px;
 }
 
+.dropdown-menu-demo-trigger {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
 .pill-demo {
 	display: grid;
 	justify-items: start;
@@ -300,6 +306,10 @@ button:hover {
 	position: static;
 	width: 320px;
 	margin: 0;
+}
+
+.overview-dropdown-menu {
+	position: static;
 }
 
 .overview-nav-sidebar {
