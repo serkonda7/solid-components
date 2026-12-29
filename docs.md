@@ -264,7 +264,8 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
   options. Use `''` to leave a cell empty.
 - `onAdd` pins an add entry last; gets the trimmed search text.
 - Option `icon`: any `Component<{ size?: number }>`. `preview`: a `Component` shown
-  beside the list while highlighted, `aria-hidden`. `previewAtCursor` shows it at
+  beside the list while highlighted, `aria-hidden`: on the right, else on the left,
+  else below or above where it fits the viewport. `previewAtCursor` shows it at
   the mouse instead.
 - Also `required`, `disabled`. The value is mirrored in the input's `data-value`.
 - Texts: `placeholder` (defaults to `emptyLabel`; `''` blanks the input but keeps

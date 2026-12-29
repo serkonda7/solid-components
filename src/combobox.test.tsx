@@ -241,6 +241,7 @@ test('previewAtCursor floats the preview at the mouse until the keyboard takes o
 		[{ value: 1, label: 'Alpha', preview: () => <span>Alpha preview</span> }],
 		true,
 	)
+	;(input.closest('.combobox') as HTMLElement).style.width = '150px'
 	press(input, 'ArrowDown')
 	const row = document.querySelector<HTMLElement>('[data-index="1"]')
 	row?.dispatchEvent(new MouseEvent('mousemove', { bubbles: true, clientX: 40, clientY: 60 }))
@@ -258,6 +259,47 @@ test('previewAtCursor floats the preview at the mouse until the keyboard takes o
 	expect(preview()?.getBoundingClientRect().left).toBeGreaterThan(
 		input.getBoundingClientRect().right,
 	)
+})
+
+test('the preview stays in the viewport and off the list', async () => {
+	const { input } = mount(undefined, [
+		{
+			value: 1,
+			label: 'Alpha',
+			preview: () => <div style={{ width: '100px', height: '60px' }} />,
+		},
+	])
+	const root = input.closest('.combobox') as HTMLElement
+	const width = window.innerWidth
+	const open = async (css: string): Promise<{ preview: DOMRect; list: DOMRect }> => {
+		press(input, 'Escape')
+		root.style.cssText = `position: absolute; ${css}`
+		press(input, 'ArrowDown')
+		press(input, 'ArrowDown')
+		// Let the size observer settle too.
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+		const rect = (selector: string): DOMRect =>
+			(document.querySelector(selector) as HTMLElement).getBoundingClientRect()
+		const preview = rect('.combobox-preview')
+		expect(preview.left).toBeGreaterThanOrEqual(0)
+		expect(preview.right).toBeLessThanOrEqual(width)
+		expect(preview.top).toBeGreaterThanOrEqual(0)
+		expect(preview.bottom).toBeLessThanOrEqual(window.innerHeight)
+		return { preview, list: rect('.combobox-list') }
+	}
+
+	const right = await open('top: 0; left: 0; width: 150px')
+	expect(right.preview.left).toBeGreaterThan(right.list.right)
+
+	const left = await open(`top: 0; left: ${width - 160}px; width: 150px`)
+	expect(left.preview.right).toBeLessThan(left.list.left)
+	expect(left.preview.top).toBeCloseTo(left.list.top, 0)
+
+	const below = await open(`top: 0; left: 10px; width: ${width - 20}px`)
+	expect(below.preview.top).toBeGreaterThan(below.list.bottom)
+
+	const above = await open(`bottom: 0; left: 10px; width: ${width - 20}px`)
+	expect(above.preview.bottom).toBeLessThan(above.list.top)
 })
 
 function mountFreeText(): { input: HTMLInputElement; value: () => string } {

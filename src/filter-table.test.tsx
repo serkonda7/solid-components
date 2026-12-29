@@ -1,6 +1,7 @@
 import { createSignal } from 'solid-js'
 import { render } from 'solid-js/web'
 import { afterEach, expect, test, vi } from 'vitest'
+import { page } from 'vitest/browser'
 import {
 	type DataTableColumn,
 	FILTER_TABLE_EMPTY,
@@ -992,4 +993,42 @@ test('signals read in match and getSearchText re-filter', () => {
 	setSearchField('category')
 	setMinStock(0)
 	expect(names(container)).toEqual(['Lamp', 'Spotlight'])
+})
+
+test('the filter form fits a narrow screen', async () => {
+	await page.viewport(320, 640)
+	const container = document.createElement('div')
+	document.body.append(container)
+	dispose = render(
+		() => (
+			<div style={{ width: '280px', 'font-size': '16px' }}>
+				<FilterTable
+					rows={rows}
+					columns={columns}
+					filters={[
+						{ key: 'name', label: 'Name', type: 'text', group: 'Attributes' },
+						{
+							key: 'category',
+							label: 'Category',
+							type: 'select',
+							group: 'Attributes',
+						},
+						{ key: 'stock', label: 'Stock', type: 'number-range' },
+						{ key: 'added', label: 'Added', type: 'date-range' },
+					]}
+					getRowId={(row) => row.id}
+				/>
+			</div>
+		),
+		container,
+	)
+	tab(container, 'Filters').click()
+
+	const form = container.querySelector<HTMLElement>('.filter-table-form')
+	if (!form) throw new Error('No filter form')
+	const right = container.firstElementChild?.getBoundingClientRect().right ?? 0
+	const overflowing = [...form.querySelectorAll('*')].filter(
+		(element) => element.getBoundingClientRect().right > right + 0.5,
+	)
+	expect(overflowing.map((element) => element.className)).toEqual([])
 })

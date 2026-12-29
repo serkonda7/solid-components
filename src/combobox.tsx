@@ -8,6 +8,7 @@ import {
 	createSignal,
 	createUniqueId,
 	For,
+	on,
 	onCleanup,
 	onMount,
 	Show,
@@ -54,6 +55,41 @@ function anchorStyle(root: HTMLElement): JSX.CSSProperties {
 		'--combobox-list-top': up ? 'auto' : `${rect.bottom + LIST_GAP}px`,
 		'--combobox-list-bottom': up ? `${window.innerHeight - rect.top + LIST_GAP}px` : 'auto',
 		'--combobox-list-room': `${Math.max(up ? above : below, 0)}px`,
+	}
+}
+
+/** Distance of the preview from the combobox or list, as in the CSS. */
+const PREVIEW_GAP = 6.4
+/** Space the preview keeps to the viewport's edges. */
+const PREVIEW_MARGIN = 8
+
+/**
+ * Where the preview goes without room right of the combobox, its place in the
+ * CSS: left of it, else past the list, else on the combobox's other side.
+ */
+function previewStyle(
+	root: HTMLElement,
+	list: HTMLElement | undefined,
+	preview: HTMLElement,
+): JSX.CSSProperties {
+	const rect = root.getBoundingClientRect()
+	const { offsetWidth: width, offsetHeight: height } = preview
+	const maxLeft = window.innerWidth - PREVIEW_MARGIN - width
+	const maxTop = window.innerHeight - PREVIEW_MARGIN - height
+	if (rect.right + PREVIEW_GAP <= maxLeft) return {}
+	const before = rect.left - PREVIEW_GAP - width
+	if (before >= PREVIEW_MARGIN) return { '--combobox-preview-left': `${before}px` }
+
+	const listRect = list?.getBoundingClientRect() ?? rect
+	const below = Math.max(rect.bottom, listRect.bottom) + PREVIEW_GAP
+	const above = Math.min(rect.top, listRect.top) - PREVIEW_GAP - height
+	const up = listRect.top < rect.top
+	const fits = (top: number): boolean => top >= PREVIEW_MARGIN && top <= maxTop
+	const top = (up ? [above, below] : [below, above]).find(fits) ?? (up ? above : below)
+	return {
+		'--combobox-preview-left': `${Math.max(Math.min(rect.left, maxLeft), PREVIEW_MARGIN)}px`,
+		'--combobox-preview-top': `${Math.max(Math.min(top, maxTop), PREVIEW_MARGIN)}px`,
+		'--combobox-preview-bottom': 'auto',
 	}
 }
 
@@ -362,6 +398,22 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		// The list and preview render into the top layer once they are in the document.
 		if (listShown()) showInTopLayer(list)
 		if (open() && activePreview()) showInTopLayer(previewPanel)
+	})
+
+	const [previewPlace, setPreviewPlace] = createSignal<JSX.CSSProperties>({})
+	createEffect(() => {
+		if (!open() || !activePreview() || !previewPanel) return
+		const panel = previewPanel
+		const update = (): void => {
+			if (root) setPreviewPlace(previewStyle(root, list, panel))
+		}
+		// Again whenever the combobox moves, or the list or preview changes size,
+		// e.g. on search or once a preview's image has loaded.
+		createEffect(on(anchor, update))
+		const observer = new ResizeObserver(update)
+		observer.observe(panel)
+		if (list) observer.observe(list)
+		onCleanup(() => observer.disconnect())
 	})
 
 	createEffect(() => {
@@ -883,6 +935,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 						classList={{ 'combobox-preview-cursor': cursorPreview() !== undefined }}
 						style={{
 							...anchor(),
+							...previewPlace(),
 							...(cursorPreview()
 								? {
 										'--combobox-cursor-x': `${cursorPreview()?.x}px`,
