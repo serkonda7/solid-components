@@ -1,5 +1,8 @@
-import { createSignal, For, onCleanup } from 'solid-js'
+import { IconDeviceDesktop, IconDeviceMobile } from '@tabler/icons-solidjs'
+import { createSignal, For, onCleanup, Show } from 'solid-js'
 import { Dynamic } from 'solid-js/web'
+import { SegmentedControl } from '../src'
+import { hostWindow, inMobileFrame } from './mobile-frame'
 import { ColorInputExample } from './pages/color-input'
 import { ComboboxExample } from './pages/combobox'
 import { DataTableExample } from './pages/data-table'
@@ -87,19 +90,41 @@ const pages = [
 type Page = (typeof pages)[number]
 
 function readPage(): Page {
-	const id = location.hash.slice(1)
+	const id = hostWindow.location.hash.slice(1)
 	return pages.find((page) => page.id === id) ?? pages[0]
+}
+
+type View = 'desktop' | 'mobile'
+
+function readView(): View {
+	return new URLSearchParams(location.search).has('mobile') ? 'mobile' : 'desktop'
 }
 
 export default function App() {
 	const [page, setPage] = createSignal<Page>(readPage())
+	const [view, setView] = createSignal<View>(readView())
 
 	const onHashChange = () => {
 		setPage(readPage())
 		window.scrollTo(0, 0)
 	}
-	window.addEventListener('hashchange', onHashChange)
-	onCleanup(() => window.removeEventListener('hashchange', onHashChange))
+	hostWindow.addEventListener('hashchange', onHashChange)
+	onCleanup(() => hostWindow.removeEventListener('hashchange', onHashChange))
+
+	// Kept in the URL, so the view survives a reload and can be linked to.
+	const changeView = (next: View) => {
+		setView(next)
+		const search = next === 'mobile' ? '?mobile' : ''
+		history.replaceState(null, '', location.pathname + search + location.hash)
+	}
+
+	const content = () => (
+		<main classList={{ wide: ['', 'filter-table'].includes(page().id) }}>
+			<Dynamic component={page().component} />
+		</main>
+	)
+
+	if (inMobileFrame) return content()
 
 	return (
 		<div class="layout">
@@ -119,20 +144,34 @@ export default function App() {
 						)}
 					</For>
 				</ul>
-				<button
-					type="button"
-					class="sidebar-reset"
-					onClick={() => {
-						localStorage.clear()
-						location.reload()
-					}}
-				>
-					Clear local storage
-				</button>
+				<div class="sidebar-footer">
+					<SegmentedControl
+						ariaLabel="View"
+						options={[
+							{ value: 'desktop', label: 'Desktop', icon: IconDeviceDesktop },
+							{ value: 'mobile', label: 'Mobile', icon: IconDeviceMobile },
+						]}
+						value={view()}
+						onChange={changeView}
+					/>
+					<button
+						type="button"
+						onClick={() => {
+							localStorage.clear()
+							location.reload()
+						}}
+					>
+						Clear local storage
+					</button>
+				</div>
 			</nav>
-			<main classList={{ wide: ['', 'filter-table'].includes(page().id) }}>
-				<Dynamic component={page().component} />
-			</main>
+			<Show when={view() === 'mobile'} fallback={content()}>
+				<main class="mobile-stage">
+					{/* The query keeps the URL different from this page's: browsers
+					    refuse to load a page inside itself. */}
+					<iframe class="mobile-frame" src="?frame" title="Mobile view" />
+				</main>
+			</Show>
 		</div>
 	)
 }
