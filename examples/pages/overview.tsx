@@ -1,4 +1,11 @@
-import { IconLayoutGrid, IconList, IconTable } from '@tabler/icons-solidjs'
+import {
+	IconBuilding,
+	IconHome,
+	IconLayoutGrid,
+	IconList,
+	IconServer,
+	IconTable,
+} from '@tabler/icons-solidjs'
 import { For, type JSX } from 'solid-js'
 import {
 	ColorInput,
@@ -6,6 +13,8 @@ import {
 	DataTable,
 	type DataTableColumn,
 	FilterTable,
+	NavSidebar,
+	type NavSidebarGroup,
 	Pill,
 	SearchBar,
 	SegmentedControl,
@@ -17,6 +26,17 @@ const productColumns: DataTableColumn<Product>[] = [
 	{ key: 'name', label: 'Name', sortable: true, getValue: (product) => product.name },
 	{ key: 'category', label: 'Category', getValue: (product) => product.category },
 	{ key: 'price', label: 'Price', getValue: (product) => `$${product.price}` },
+]
+
+const navGroups: NavSidebarGroup[] = [
+	{ items: [{ href: '#', label: 'Home', icon: IconHome, active: true }] },
+	{
+		label: 'Inventory',
+		items: [
+			{ href: '#', label: 'Devices', icon: IconServer },
+			{ href: '#', label: 'Sites', icon: IconBuilding },
+		],
+	},
 ]
 
 /** Static copy of the Modal's markup: the real one opens in the top layer. */
@@ -57,6 +77,12 @@ const previews: Record<string, () => JSX.Element> = {
 	),
 	combobox: () => <Combobox value="1" onChange={() => {}} options={productOptions} />,
 	modal: ModalPreview,
+	'nav-sidebar': () => (
+		<div class="overview-nav-sidebar">
+			<NavSidebar groups={navGroups} />
+			<NavSidebar groups={navGroups} collapsed />
+		</div>
+	),
 	'search-bar': () => <SearchBar value="" onInput={() => {}} />,
 	'color-input': () => <ColorInput value="#3b82f6" onInput={() => {}} />,
 	'segmented-control': () => (

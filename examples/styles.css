@@ -302,6 +302,16 @@ button:hover {
 	margin: 0;
 }
 
+.overview-nav-sidebar {
+	display: flex;
+	gap: 24px;
+}
+
+.overview-nav-sidebar .nav-sidebar {
+	border: 1px solid #3a3e45;
+	border-radius: 8px;
+}
+
 .overview-text {
 	display: grid;
 	gap: 4px;
