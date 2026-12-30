@@ -157,6 +157,8 @@ export interface DataTableProps<TRow> {
 	columnCustomizerLabel?: string
 	columnCustomizerTitle?: string
 	columnCustomizerShowAllLabel?: string
+	/** Labels the button that fits every shown column to its content; needs `resizableColumns`. Defaults to `Fit widths`. */
+	columnCustomizerFitLabel?: string
 	columnCustomizerResetLabel?: string
 	/**
 	 * Saved column layouts (visibility, order, widths), listed in a menu opened by
@@ -681,6 +683,18 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 		resizeColumn(key, () => fitColumn(index))
 	}
 
+	/** Fits every visible column to its content and reports the widths. */
+	function autofitAll(): void {
+		const keys = visibleColumns().map((column) => column.key)
+		if (!tableRef || keys.length === 0) return
+		const sizing: ColumnSizingState = {}
+		for (const [index, key] of keys.entries()) {
+			sizing[key] = Math.max(MIN_COLUMN_WIDTH, fitColumn(index))
+		}
+		applyWidths(sizing, props.rowActions ? fitColumn(actionsIndex()) : 0)
+		emitWidths()
+	}
+
 	function resizeByKey(event: KeyboardEvent, key: string): void {
 		if (event.key === 'Enter') {
 			event.preventDefault()
@@ -976,6 +990,11 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 					<button type="button" onClick={resetColumns}>
 						{props.columnCustomizerResetLabel ?? 'Reset'}
 					</button>
+					<Show when={props.resizableColumns}>
+						<button type="button" onClick={autofitAll}>
+							{props.columnCustomizerFitLabel ?? 'Fit widths'}
+						</button>
+					</Show>
 				</div>
 			</div>
 		)

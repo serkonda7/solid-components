@@ -475,6 +475,23 @@ test('reset clears column widths', () => {
 	expect(container.querySelector('th')?.style.width).toBe('')
 })
 
+test('the customizer fits all columns to their content', () => {
+	const changes: Record<string, number>[] = []
+	const container = mountCustomizer({
+		columnWidths: { name: 300, price: 41, id: 300 },
+		resizableColumns: true,
+		onColumnWidthsChange: (widths) => changes.push(widths),
+	})
+	container
+		.querySelectorAll<HTMLButtonElement>('.data-table-customizer-actions button')[2]
+		?.click()
+	const [name = 0, price = 0, id = 0] = columnWidths(container)
+	expect(name).toBeLessThan(100)
+	expect(price).toBeGreaterThan(41)
+	expect(id).toBeLessThan(100)
+	expect(changes).toEqual([{ name, price, id }])
+})
+
 test('double-clicking a resize handle fits the column in both directions', () => {
 	const changes: Record<string, number>[] = []
 	const container = mountTable({

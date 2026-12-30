@@ -59,7 +59,8 @@ Alt+ArrowUp/Down. `Reset` restores default visibility and order and clears width
 - `storageKey` persists uncontrolled visibility in `localStorage` under that exact
   key (add an app prefix, e.g. `'myapp:columns:customers'`); `Reset` removes it.
 - Texts: `columnCustomizerLabel`, `columnCustomizerTitle`,
-  `columnCustomizerShowAllLabel`, `columnCustomizerResetLabel`.
+  `columnCustomizerShowAllLabel`, `columnCustomizerResetLabel`,
+  `columnCustomizerFitLabel`.
 
 ### Saved layouts
 `savedLayouts` (`{ name, layout }[]`, even `[]`) + `onSavedLayoutsChange` add an
@@ -81,6 +82,8 @@ arrow beside "Columns" (needs `showColumnCustomizer`). Its menu lists the layout
 
 ### Column widths
 `resizableColumns` adds handles: drag, ArrowLeft/Right, double-click/Enter to fit.
+With `showColumnCustomizer`, its panel also gets a "Fit widths" button that fits every
+visible column.
 
 - `onColumnWidthsChange` reports pixel widths once at the end of a resize drag,
   after each keyboard resize or autofit, and when a layout is applied. Reset
