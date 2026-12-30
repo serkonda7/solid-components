@@ -50,7 +50,9 @@ to `column.getValue(row)` and then `null`. A column key alone leaves the cell bl
 
 ### Column customizer
 `showColumnCustomizer` adds a "Columns" dialog: checkboxes, reorder by drag or
-Alt+ArrowUp/Down. `Reset` restores default visibility and order and clears widths.
+Alt+ArrowUp/Down, and the actions "Show all" (`aria-disabled` while every column is
+shown), "Fit widths" (with `resizableColumns`) and "Reset". `Reset` restores default
+visibility and order and clears widths.
 
 - Per column: `toggleable: false` (always shown), `defaultVisible: false`.
 - Visibility: `defaultVisibleColumns`, or `visibleColumns` + `onVisibleColumnsChange`.
@@ -83,7 +85,7 @@ arrow beside "Columns" (needs `showColumnCustomizer`). Its menu lists the layout
 ### Column widths
 `resizableColumns` adds handles: drag, ArrowLeft/Right, double-click/Enter to fit.
 With `showColumnCustomizer`, its panel also gets a "Fit widths" button that fits every
-visible column.
+visible column to its content, plus up to 12px each if the container has room.
 
 - `onColumnWidthsChange` reports pixel widths once at the end of a resize drag,
   after each keyboard resize or autofit, and when a layout is applied. Reset

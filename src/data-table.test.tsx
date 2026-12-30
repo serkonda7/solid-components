@@ -148,6 +148,18 @@ function mountCustomizer(extra: Partial<DataTableProps<Row>> = {}): HTMLElement 
 	return container
 }
 
+function action(container: HTMLElement, label: string): HTMLButtonElement | undefined {
+	return [
+		...container.querySelectorAll<HTMLButtonElement>('.data-table-customizer-menu button'),
+	].find((button) => button.textContent === label)
+}
+
+function clickAction(container: HTMLElement, label: string): void {
+	const button = action(container, label)
+	expect(button).toBeDefined()
+	button?.click()
+}
+
 test('customizer moves columns and reset restores the order', () => {
 	const changes: string[][] = []
 	const container = mountCustomizer({ onColumnOrderChange: (keys) => changes.push(keys) })
@@ -163,9 +175,7 @@ test('customizer moves columns and reset restores the order', () => {
 		['price', 'id', 'name'],
 	])
 
-	container
-		.querySelectorAll<HTMLButtonElement>('.data-table-customizer-actions button')[1]
-		?.click()
+	clickAction(container, 'Reset')
 	expect(headers(container)).toEqual(['Name', 'Price', 'ID'])
 })
 
@@ -293,11 +303,14 @@ test('column visibility can be toggled and shown again', () => {
 	boxes[0]?.click()
 	expect(headers(container)).toEqual(['Price', 'ID'])
 
-	container
-		.querySelectorAll<HTMLButtonElement>('.data-table-customizer-actions button')[0]
-		?.click()
+	clickAction(container, 'Show all')
 	expect(headers(container)).toEqual(['Name', 'Price', 'ID'])
 	expect(changes).toEqual([['price'], ['name', 'price']])
+
+	// Nothing left to show: inert, but still focusable.
+	expect(action(container, 'Show all')?.getAttribute('aria-disabled')).toBe('true')
+	clickAction(container, 'Show all')
+	expect(changes).toHaveLength(2)
 })
 
 test('storageKey restores, saves, and resets column visibility', () => {
@@ -313,9 +326,7 @@ test('storageKey restores, saves, and resets column visibility', () => {
 		expect(headers(container)).toEqual(['Price', 'ID'])
 		expect(JSON.parse(localStorage.getItem(key) ?? 'null')).toEqual(['price', 'id'])
 
-		container
-			.querySelectorAll<HTMLButtonElement>('.data-table-customizer-actions button')[1]
-			?.click()
+		clickAction(container, 'Reset')
 		expect(headers(container)).toEqual(['Name', 'Price', 'ID'])
 		expect(localStorage.getItem(key)).toBeNull()
 	} finally {
@@ -465,9 +476,7 @@ test('reset clears column widths', () => {
 	pressOnHandle(container, { key: 'ArrowRight' })
 	expect(container.querySelector('table')?.style.width).not.toBe('')
 
-	container
-		.querySelectorAll<HTMLButtonElement>('.data-table-customizer-actions button')[1]
-		?.click()
+	clickAction(container, 'Reset')
 	expect(changes.at(-1)).toEqual({})
 	const table = container.querySelector('table')
 	expect(table?.classList.contains('data-table-resized')).toBe(false)
@@ -482,14 +491,30 @@ test('the customizer fits all columns to their content', () => {
 		resizableColumns: true,
 		onColumnWidthsChange: (widths) => changes.push(widths),
 	})
-	container
-		.querySelectorAll<HTMLButtonElement>('.data-table-customizer-actions button')[2]
-		?.click()
+	clickAction(container, 'Fit widths')
 	const [name = 0, price = 0, id = 0] = columnWidths(container)
 	expect(name).toBeLessThan(100)
 	expect(price).toBeGreaterThan(41)
 	expect(id).toBeLessThan(100)
 	expect(changes).toEqual([{ name, price, id }])
+})
+
+test('fitting all columns adds a little air only where the container has room', () => {
+	const container = mountCustomizer({ resizableColumns: true })
+	const scroll = container.querySelector<HTMLElement>('.data-table-scroll')
+	if (!scroll) throw new Error('no scroll container')
+	const fitIn = (width: number): number[] => {
+		scroll.style.width = `${width}px`
+		clickAction(container, 'Fit widths')
+		return columnWidths(container).slice(0, 3) // Without the filler.
+	}
+
+	const tight = fitIn(50)
+	const total = tight.reduce((sum, width) => sum + width, 0)
+	expect(fitIn(1000)).toEqual(tight.map((width) => width + 12))
+	// Room for 5px each: shared evenly, without making the table scroll.
+	expect(fitIn(total + 17)).toEqual(tight.map((width) => width + 5))
+	expect(scroll.scrollWidth).toBe(scroll.clientWidth)
 })
 
 test('double-clicking a resize handle fits the column in both directions', () => {

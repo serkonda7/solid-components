@@ -1,10 +1,13 @@
 import {
+	IconArrowAutofitWidth,
 	IconCheck,
 	IconChevronDown,
 	IconChevronLeft,
 	IconChevronRight,
 	IconDeviceFloppy,
+	IconEye,
 	IconMenu,
+	IconRotate,
 } from '@tabler/icons-solidjs'
 import {
 	type ColumnDef,
@@ -225,6 +228,8 @@ interface HeaderGroupSpan {
 }
 
 const MIN_COLUMN_WIDTH = 40
+/** Most extra width fitting all columns gives each one, if the container has room. */
+const FIT_EXTRA_WIDTH = 12
 const DEFAULT_SKELETON_ROWS = 5
 const collator = new Intl.Collator(undefined, { numeric: true })
 
@@ -683,7 +688,10 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 		resizeColumn(key, () => fitColumn(index))
 	}
 
-	/** Fits every visible column to its content and reports the widths. */
+	/**
+	 * Fits every visible column to its content, plus a little air as far as the
+	 * container has room for it without scrolling, and reports the widths.
+	 */
 	function autofitAll(): void {
 		const keys = visibleColumns().map((column) => column.key)
 		if (!tableRef || keys.length === 0) return
@@ -691,7 +699,12 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 		for (const [index, key] of keys.entries()) {
 			sizing[key] = Math.max(MIN_COLUMN_WIDTH, fitColumn(index))
 		}
-		applyWidths(sizing, props.rowActions ? fitColumn(actionsIndex()) : 0)
+		const extra = props.rowActions ? fitColumn(actionsIndex()) : 0
+		const total = Object.values(sizing).reduce((sum, width) => sum + width, extra)
+		const spare = (tableRef.parentElement?.clientWidth ?? 0) - total
+		const air = Math.min(FIT_EXTRA_WIDTH, Math.max(0, Math.floor(spare / keys.length)))
+		for (const key of keys) sizing[key] = (sizing[key] ?? 0) + air
+		applyWidths(sizing, extra)
 		emitWidths()
 	}
 
@@ -967,6 +980,8 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 		)
 	}
 
+	const allColumnsVisible = () => Object.values(columnVisibility()).every(Boolean)
+
 	function customizerPanel(): JSX.Element {
 		return (
 			<div
@@ -983,18 +998,30 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 						{(column, index) => customizerItem(column, index)}
 					</For>
 				</ul>
-				<div class="data-table-customizer-actions">
-					<button type="button" onClick={() => table.toggleAllColumnsVisible(true)}>
+				<hr class="data-table-layout-separator" />
+				<div class="data-table-customizer-menu">
+					{/* Not `disabled`: that would drop focus when the click itself shows the last column. */}
+					<button
+						type="button"
+						class="data-table-layout-item"
+						aria-disabled={allColumnsVisible()}
+						onClick={() => {
+							if (!allColumnsVisible()) table.toggleAllColumnsVisible(true)
+						}}
+					>
+						<IconEye size={14} aria-hidden="true" />
 						{props.columnCustomizerShowAllLabel ?? 'Show all'}
 					</button>
-					<button type="button" onClick={resetColumns}>
-						{props.columnCustomizerResetLabel ?? 'Reset'}
-					</button>
 					<Show when={props.resizableColumns}>
-						<button type="button" onClick={autofitAll}>
+						<button type="button" class="data-table-layout-item" onClick={autofitAll}>
+							<IconArrowAutofitWidth size={14} aria-hidden="true" />
 							{props.columnCustomizerFitLabel ?? 'Fit widths'}
 						</button>
 					</Show>
+					<button type="button" class="data-table-layout-item" onClick={resetColumns}>
+						<IconRotate size={14} aria-hidden="true" />
+						{props.columnCustomizerResetLabel ?? 'Reset'}
+					</button>
 				</div>
 			</div>
 		)
