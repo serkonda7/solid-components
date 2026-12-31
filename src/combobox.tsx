@@ -197,6 +197,11 @@ export interface ComboboxProps extends ComboboxBaseProps {
 	value: string
 	/** Omitted on read-only comboboxes. */
 	onChange?: (value: string) => void
+	/**
+	 * Called when the selected option is picked again, which does not call
+	 * `onChange`. Tab does so only after typing or arrowing to it.
+	 */
+	onReselect?: () => void
 	/** Label of the empty (`''`) first entry; omit for no empty choice. */
 	emptyLabel?: string
 	/**
@@ -228,6 +233,7 @@ interface ComboboxCoreProps extends ComboboxBaseProps {
 	onChange?: (value: string) => void
 	onRemove?: (value: string) => void
 	onReorder?: (values: string[]) => void
+	onReselect?: () => void
 	emptyLabel?: string
 	freeText?: boolean
 	removeLabel?: (label: string) => string
@@ -440,7 +446,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		void props.onOpen?.()
 	}
 
-	function pick(index: number): void {
+	function pick(index: number, reselect = true): void {
 		if (props.onAdd && index === addIndex()) {
 			setOpen(false)
 			props.onAdd(query().trim())
@@ -462,9 +468,9 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			return
 		}
 		setOpen(false)
-		if (option && String(option.value) !== props.value) {
-			props.onChange?.(String(option.value))
-		}
+		if (!option) return
+		if (String(option.value) !== props.value) props.onChange?.(String(option.value))
+		else if (reselect && !option.disabled) props.onReselect?.()
 	}
 
 	function remove(value: string): void {
@@ -545,7 +551,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 				return
 			}
 			if (!multiple || chosen) {
-				pick(active())
+				pick(active(), chosen)
 			}
 			setOpen(false)
 		} else if (e.key === 'Escape') {

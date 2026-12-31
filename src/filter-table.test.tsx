@@ -290,8 +290,19 @@ test('saved filters are applied, saved, and cleared', async () => {
 	const search = container.querySelector<HTMLInputElement>('input[type="search"]')
 	if (!search) throw new Error('No quick search')
 	type(search, 'spot')
-	// No saved filter matches the edited values any more.
-	expect(picker.value).toBe('')
+	// The changed filter stays selected, and picking it again restores it.
+	const saved = container.querySelector('.filter-table-saved')
+	expect(picker.value).toBe('Lighting')
+	expect(saved?.querySelector('.combobox-detail')?.textContent).toBe('changed')
+	picker.click()
+	press(picker, 'Tab')
+	expect(search.value).toBe('spot')
+	picker.click()
+	press(picker, 'Enter')
+	expect(search.value).toBe('')
+	expect(names(container)).toEqual(['Lamp', 'Spotlight'])
+	expect(saved?.querySelector('.combobox-detail')).toBeNull()
+	type(search, 'spot')
 
 	tab(container, 'Filters').click()
 	container.querySelector<HTMLButtonElement>('.filter-table-form-save')?.click()
@@ -310,10 +321,22 @@ test('saved filters are applied, saved, and cleared', async () => {
 	container
 		.querySelector<HTMLButtonElement>('button[aria-label="Clear saved filter Spotlights"]')
 		?.click()
-	// Clearing resets the applied filters but keeps the quick search and the saved filter.
+	// Clearing also resets the quick search saved with the filter, not the saved filter.
 	expect(onSavedChange).not.toHaveBeenCalled()
-	expect(names(container)).toEqual(['Spotlight'])
-	expect(search.value).toBe('spot')
+	expect(names(container)).toHaveLength(4)
+	expect(search.value).toBe('')
+	expect(picker.value).toBe('')
+
+	// A search that is not part of the saved filter stays.
+	type(picker, 'lighting')
+	press(picker, 'Enter')
+	type(search, 'lamp')
+	expect(picker.value).toBe('Lighting')
+	container
+		.querySelector<HTMLButtonElement>('button[aria-label="Clear saved filter Lighting"]')
+		?.click()
+	expect(search.value).toBe('lamp')
+	expect(names(container)).toEqual(['Lamp'])
 	expect(picker.value).toBe('')
 })
 
@@ -350,12 +373,15 @@ test('the filter form edits, copies, and deletes saved filters', () => {
 		if (!found) throw new Error(`No ${selector}`)
 		return found
 	}
-	const saveAs = (expected: string, name: string) => {
+	const saveAs = (name: string, replaces: boolean) => {
 		button('.filter-table-form-save').click()
 		const field = container.querySelector<HTMLInputElement>('input[aria-label="Filter name"]')
 		if (!field) throw new Error('No name input')
-		expect(field.value).toBe(expected)
+		expect(field.value).toBe('')
 		type(field, name)
+		expect(container.querySelector('.filter-table-save-hint')?.textContent !== '').toBe(
+			replaces,
+		)
 		button('.filter-table-save button[type="submit"]').click()
 		expect(container.querySelector('.filter-table-save')).toBeNull()
 	}
@@ -370,7 +396,10 @@ test('the filter form edits, copies, and deletes saved filters', () => {
 
 	type(input(container, 'Name'), 'lamp')
 	expect(picker.value).toBe('Lights')
-	saveAs('Lights', 'Lights')
+	expect(button('.filter-table-form-save').textContent).toBe('Save as new')
+	button('.filter-table-form-save-changes').click()
+	expect(container.querySelector('.filter-table-form-save-changes')).toBeNull()
+	expect(document.activeElement).toBe(button('.filter-table-form-save'))
 	const edited = {
 		name: 'Lights',
 		values: { category: ['Lighting'], q: 'l', name: 'lamp' },
@@ -379,11 +408,22 @@ test('the filter form edits, copies, and deletes saved filters', () => {
 	const sound = { name: 'Sound', values: { category: ['Audio'] } }
 	expect(onSavedChange).toHaveBeenLastCalledWith([edited, sound])
 
-	saveAs('Lights', 'Copy')
+	saveAs('Copy', false)
 	expect(onSavedChange).toHaveBeenLastCalledWith([edited, sound, { ...edited, name: 'Copy' }])
 	expect(picker.value).toBe('Copy')
 
+	saveAs('Copy', true)
+	onSavedChange.mockClear()
 	button('button[aria-label="Delete saved filter Copy"]').click()
+	const dialog = container.querySelector('dialog')
+	expect(dialog?.textContent).toContain('Delete the saved filter “Copy”?')
+	dialog?.querySelector<HTMLButtonElement>('button')?.click()
+	expect(container.querySelector('dialog')).toBeNull()
+	expect(onSavedChange).not.toHaveBeenCalled()
+	button('button[aria-label="Delete saved filter Copy"]').click()
+	button('dialog .filter-table-button-danger').click()
+	expect(container.querySelector('dialog')).toBeNull()
+	expect(document.activeElement).toBe(tab(container, 'Filters'))
 	expect(onSavedChange).toHaveBeenLastCalledWith([edited, sound])
 	expect(picker.value).toBe('')
 	expect(input(container, 'Name').value).toBe('lamp')
@@ -400,6 +440,40 @@ test('the filter form edits, copies, and deletes saved filters', () => {
 	// The applied saved filter is preselected.
 	tab(container, 'Filters').click()
 	expect(picker.value).toBe('Lights')
+})
+
+test('saved filters with equal values are told apart by the picked name', () => {
+	const values = { category: ['Lighting'] }
+	const container = mountStored({
+		savedFilters: [
+			{ name: 'First', values },
+			{ name: 'Second', values, layout: 'Slim' },
+		],
+		savedLayouts: [
+			{ name: 'Slim', layout: { visibleColumns: ['name'], columnOrder: ['name'] } },
+		],
+	})
+	const picker = container.querySelector<HTMLInputElement>('input[aria-label="Saved filters"]')
+	if (!picker) throw new Error('No saved filter picker')
+	type(picker, 'second')
+	press(picker, 'Enter')
+	expect(picker.value).toBe('Second')
+	expect(container.querySelectorAll('thead th')).toHaveLength(1)
+	tab(container, 'Filters').click()
+	expect(input(container, 'Saved filters').value).toBe('Second')
+
+	// Applying the edited form keeps the name; removing every filter drops it.
+	type(input(container, 'Name'), 'lamp')
+	container.querySelector<HTMLButtonElement>('.filter-table-form button[type="submit"]')?.click()
+	expect(names(container)).toEqual(['Lamp'])
+	expect(picker.value).toBe('Second')
+	for (let i = 0; i < 2; i++)
+		container.querySelector<HTMLButtonElement>('.filter-table-pill')?.click()
+	expect(picker.value).toBe('')
+	tab(container, 'Filters').click()
+	type(input(container, 'Name'), 'lamp')
+	container.querySelector<HTMLButtonElement>('.filter-table-form button[type="submit"]')?.click()
+	expect(picker.value).toBe('')
 })
 
 test('saving is only offered in the filter form and closes with it', () => {

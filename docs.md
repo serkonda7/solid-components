@@ -209,20 +209,26 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 ### Saved filters
 - `savedFilters` (`{ name, values, layout? }[]`, even `[]`) + `onSavedFiltersChange`.
   Saving replaces a same-named entry in place; persisting is up to you.
-- Results tab: a picker applies a saved filter.
+- Results tab: a picker applies a saved filter. Changing the applied values keeps it
+  selected, marked `changedLabel`; picking it again restores it.
 - Filters tab: a picker loads a saved filter into the form without applying it (the
-  applied one is preselected). "Save" stores the form's values, prefilled with the
-  loaded filter's name; another name saves a copy. The trash button deletes the loaded
-  filter without confirmation and keeps its values in the form.
-- The quick search is saved along with the filters.
+  applied one is preselected). "Save changes" stores the form's values in the loaded
+  filter and keeps its layout; "Save as new" asks for a name. A hint shows when the
+  name is taken: saving then replaces that filter, e.g. to change its layout.
+- The trash button deletes the loaded filter and keeps its values in the form. It
+  asks first, so don't confirm again in `onSavedFiltersChange`.
+- The quick search is saved along with the filters. Clearing or resetting the filters
+  also clears the search if the applied saved filter has one.
 - With `savedLayouts`, saving also picks a layout by name, applied with the filter
   (unknown names ignored).
 
 ### Texts
 `quickSearchLabel`, `resultsLabel`, `filtersLabel`, `applyLabel`, `resetLabel`,
 `clearAllLabel`, `anyLabel`, `yesLabel`, `noLabel`, `fromLabel`, `toLabel`,
-`savedFiltersLabel`, `saveLabel`, `saveNameLabel`, `cancelLabel`,
-`clearSavedFilterLabel`, `deleteSavedFilterLabel`, `saveLayoutChoiceLabel`, `noLayoutLabel`, `removeLabel`,
+`savedFiltersLabel`, `saveLabel`, `saveChangesLabel`, `saveNewLabel`, `changedLabel`,
+`saveNameLabel`, `replaceSavedFilterHint`, `cancelLabel`, `clearSavedFilterLabel`,
+`deleteSavedFilterLabel`, `deleteSavedFilterQuestion(name)`, `deleteLabel`,
+ `saveLayoutChoiceLabel`, `noLayoutLabel`, `removeLabel`,
 `isLabel`, `isNotLabel`, `noneLabel`, `customLabel`, `conditionLabel`.
 Unset fields stay blank unless the filter has a `placeholder`; `anyLabel` (`Any`)
 only names the boolean list's clearing entry.
@@ -251,6 +257,7 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
   an enclosing dialog open.
 - Option values can be numbers or strings. Pass the selected value as a string.
   `onChange` receives a string, and omitting it makes the control read-only.
+- `onReselect()` is called instead of `onChange` when the selected option is picked again.
 - Alt+ArrowDown opens and Alt+ArrowUp closes the list. Home/End jump to the
   first/last entry while the search is empty, else they move the caret.
 - Option `disabled: true` lists it without letting it be picked; arrow keys skip it.
@@ -517,8 +524,8 @@ app) and chain to `--primary`, `--border`, `--surface`, `--surface-hover`,
 - `--data-table-*`: `border`, `bg`, `header-bg`, `row-hover-bg`, `skeleton-bg`,
   `max-height`, `column-line`, `group-bg`, `customizer-bg`, `customizer-hover-bg`,
   `panel-bg`
-- `--filter-table-*`: `border`, `bg`, `muted`, `accent`, `pill-bg`, `label-width`
-  (`9rem`), `label-gap` (`1rem`)
+- `--filter-table-*`: `border`, `bg`, `muted`, `accent`, `danger`, `pill-bg`,
+  `label-width` (`9rem`), `label-gap` (`1rem`)
 - `--combobox-*`: `border`, `bg`, `panel-bg`, `hover-bg`, `muted`, `accent`, `chip-bg`,
   `invalid`
 - `--dropdown-menu-*`: `border`, `bg`, `hover-bg`, `muted`, `danger`

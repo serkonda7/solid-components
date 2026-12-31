@@ -1092,6 +1092,12 @@ scroll away with the table. */
 	min-width: 0;
 }
 
+/* Long names are cut off before the mark of a changed filter. */
+.filter-table-saved .combobox-value > .combobox-detail,
+.filter-table-saved-field .combobox-value > .combobox-detail {
+	flex-shrink: 0;
+}
+
 /* Lays its groups and actions out in the grid of `.filter-table-form`. */
 .filter-table-form-fields {
 	display: contents;
@@ -1101,6 +1107,23 @@ scroll away with the table. */
 .filter-table-form .filter-table-save {
 	flex-wrap: wrap;
 	justify-content: flex-end;
+}
+
+.filter-table-save-hint {
+	flex-basis: 100%;
+	margin: 0;
+	color: var(--filter-table-muted, var(--text-secondary, light-dark(#616161, #9b9da5)));
+	font-size: 0.875em;
+	text-align: end;
+}
+
+.filter-table-save-hint:empty {
+	display: none;
+}
+
+.filter-table-delete-question {
+	margin: 0;
+	overflow-wrap: anywhere;
 }
 
 /* Groups are plain sections: a muted heading, separated by a thin rule. */
@@ -1170,6 +1193,11 @@ scroll away with the table. */
 .filter-table-button-primary:hover {
 	filter: brightness(1.1);
 	background: var(--filter-table-accent, var(--primary, light-dark(#1a66d6, #6ea8fe)));
+}
+
+.filter-table-button-danger {
+	border-color: currentColor;
+	color: var(--filter-table-danger, var(--danger, light-dark(#c62828, #ff8a80)));
 }
 
 @media (max-width: 640px) {

@@ -1,6 +1,7 @@
 import { IconDeviceFloppy, IconSearch, IconTrash, IconX } from '@tabler/icons-solidjs'
 import type { Accessor, JSX } from 'solid-js'
 import {
+	createComputed,
 	createEffect,
 	createMemo,
 	createSignal,
@@ -15,6 +16,7 @@ import {
 } from 'solid-js'
 import { Combobox, type ComboboxOption, MultiCombobox } from './combobox'
 import { DataTable, type DataTableLayout, type DataTableProps } from './data-table'
+import { Modal } from './modal'
 import {
 	createSavedEntries,
 	cx,
@@ -125,9 +127,10 @@ export interface FilterTableOwnProps<TRow> {
 	/**
 	 * Saved filters, listed in a picker beside the quick search, and in one in the
 	 * filter form that loads them for editing or deletes them. Passing this (even
-	 * `[]`) enables saving: the form's "Save" button names the filters in it. Saving
-	 * and deleting emit the new list through `onSavedFiltersChange`; persisting it is
-	 * up to you.
+	 * `[]`) enables saving: the form's "Save" button names the filters in it, and
+	 * "Save changes" updates the loaded saved filter. Saving and deleting (after a
+	 * confirmation) emit the new list through `onSavedFiltersChange`; persisting it
+	 * is up to you.
 	 */
 	savedFilters?: FilterTableSavedFilter[] | Accessor<FilterTableSavedFilter[]>
 	onSavedFiltersChange?: (savedFilters: FilterTableSavedFilter[]) => void
@@ -161,7 +164,15 @@ export interface FilterTableOwnProps<TRow> {
 	toLabel?: string
 	savedFiltersLabel?: string
 	saveLabel?: string
+	/** Updates the loaded saved filter. Defaults to `Save changes`. */
+	saveChangesLabel?: string
+	/** Replaces `saveLabel` while a saved filter is loaded. Defaults to `Save as new`. */
+	saveNewLabel?: string
+	/** Marks a saved filter whose values were changed since. Defaults to `changed`. */
+	changedLabel?: string
 	saveNameLabel?: string
+	/** Hint while the typed name is taken. Defaults to `Replaces the saved filter with this name.` */
+	replaceSavedFilterHint?: string
 	/** Names the save form's saved layout picker. Defaults to `Layout`. */
 	saveLayoutChoiceLabel?: string
 	/** The picker's entry for saving without a layout. Defaults to `No layout`. */
@@ -170,6 +181,10 @@ export interface FilterTableOwnProps<TRow> {
 	clearSavedFilterLabel?: string
 	/** Prefix of the filter form's delete button name. Defaults to `Delete saved filter`. */
 	deleteSavedFilterLabel?: string
+	/** Asked before deleting. Defaults to `Delete the saved filter “<name>”?`. */
+	deleteSavedFilterQuestion?: (name: string) => string
+	/** Confirms deleting a saved filter. Defaults to `Delete`. */
+	deleteLabel?: string
 	/** Prefix of a selected chip's remove button name in `select` filters. Defaults to `Remove`. */
 	removeLabel?: string
 	/** `select` operator matching the picked values. Defaults to `is`. */
@@ -398,12 +413,18 @@ const OWN_KEYS = [
 	'toLabel',
 	'savedFiltersLabel',
 	'saveLabel',
+	'saveChangesLabel',
+	'saveNewLabel',
+	'changedLabel',
 	'saveNameLabel',
+	'replaceSavedFilterHint',
 	'saveLayoutChoiceLabel',
 	'noLayoutLabel',
 	'cancelLabel',
 	'clearSavedFilterLabel',
 	'deleteSavedFilterLabel',
+	'deleteSavedFilterQuestion',
+	'deleteLabel',
 	'removeLabel',
 	'isLabel',
 	'isNotLabel',
@@ -438,6 +459,8 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	const saveLabel = () => local.saveLabel ?? 'Save'
 	const quickSearchLabel = () => local.quickSearchLabel ?? 'Quick search'
 	const savedFiltersLabel = () => local.savedFiltersLabel ?? 'Saved filters'
+	const changedLabel = () => local.changedLabel ?? 'changed'
+	const deleteSavedFilterLabel = () => local.deleteSavedFilterLabel ?? 'Delete saved filter'
 	const saveNameLabel = () => local.saveNameLabel ?? 'Filter name'
 	const noneLabel = () => local.noneLabel ?? 'None'
 	const conditionName = (filter: FilterTableFilter<TRow>) =>
@@ -652,16 +675,43 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 		setValue(filter.key, Array.isArray(value) ? value.filter((v) => v !== item) : '')
 	}
 
+	/** Clears the filters, and the quick search if it came with the saved filter. */
 	function clearFilters(): void {
-		setValues({ [QUICK_SEARCH_KEY]: quickSearch() })
+		const withSearch = asText(origin()?.values[QUICK_SEARCH_KEY]).trim() !== ''
+		setPicked('')
+		if (withSearch) {
+			cancelSearch()
+			setSearchInput('')
+		}
+		setValues(withSearch ? {} : { [QUICK_SEARCH_KEY]: quickSearch() })
 	}
 
-	/** Saved filters; the one equal to the applied values is the picker's selection. */
+	/** Name of the saved filter applied last; kept while its values are changed. */
+	const [picked, setPicked] = createSignal('')
+	/** Saved filters; `current` is the one equal to the applied values. */
 	const saved = createSavedEntries<FilterTableSavedFilter>({
 		entries: () => (local.savedFilters !== undefined ? read(local.savedFilters) : undefined),
 		matches: (entry) => sameValues(normalize(entry.values), values()),
+		preferred: picked,
 		onChange: (entries) => local.onSavedFiltersChange?.(entries),
 	})
+	/** The saved filter the applied values started from, the picker's selection. */
+	const origin = () =>
+		saved.current() ?? (appliedFilters().length > 0 ? saved.find(picked()) : undefined)
+	createComputed(
+		on([values, saved.current], ([, current]) => {
+			if (current) setPicked(current.name)
+			else if (appliedFilters().length === 0) setPicked('')
+		}),
+	)
+
+	/** Picker entries; the one called `changed` is marked as such. */
+	const savedOptions = (changed: string | undefined): ComboboxOption[] =>
+		(saved.entries() ?? []).map(({ name }) => ({
+			value: name,
+			label: name,
+			detail: name === changed ? changedLabel() : undefined,
+		}))
 
 	const savedLayouts = () => read(tableProps.savedLayouts) ?? []
 	const findLayout = (name: string | undefined) =>
@@ -680,6 +730,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	function applySaved(name: string): void {
 		const entry = saved.find(name)
 		if (!entry) return
+		setPicked(name)
 		cancelSearch()
 		setSearchInput(asText(entry.values[QUICK_SEARCH_KEY]))
 		setValues(entry.values)
@@ -691,9 +742,18 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	const [saveLayoutName, setSaveLayoutName] = createSignal('')
 
 	function startSaving(): void {
+		saved.startNaming('')
+		setSaveLayoutName(findLayout(editedEntry()?.layout)?.name ?? '')
+	}
+
+	/** Stores the form's values in the loaded saved filter, keeping its layout. */
+	function saveChanges(): void {
 		const entry = editedEntry()
-		saved.startNaming(entry?.name ?? '')
-		setSaveLayoutName(findLayout(entry?.layout)?.name ?? '')
+		if (!entry) return
+		saved.setNaming(false)
+		saved.put({ ...entry, values: normalize(draft()) })
+		// The pressed button is gone.
+		saveButton?.focus()
 	}
 
 	function save(event: SubmitEvent): void {
@@ -714,11 +774,16 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	// The saved filter loaded into the draft; it stays selected while the draft is edited.
 	const [editedName, setEditedName] = createSignal('')
 	const editedEntry = () => saved.find(editedName())
+	const draftChanged = createMemo(() => {
+		const entry = editedEntry()
+		return entry !== undefined && !sameValues(normalize(entry.values), normalize(draft()))
+	})
+	let saveButton: HTMLButtonElement | undefined
 	const draftHasFilters = () => local.filters.some((filter) => isActive(draft()[filter.key]))
 
 	function resetDraft(): void {
 		setDraft(values())
-		setEditedName(saved.current()?.name ?? '')
+		setEditedName(origin()?.name ?? '')
 	}
 	createEffect(on(values, resetDraft))
 
@@ -732,11 +797,19 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 		setEditedName(name)
 	}
 
+	/** Name of the saved filter to delete, once confirmed. */
+	const [deleting, setDeleting] = createSignal<string>()
+
 	/** Deletes the loaded saved filter; its values stay in the form. */
-	function deleteSaved(name: string): void {
+	function deleteSaved(): void {
+		const name = deleting()
+		if (name === undefined) return
+		setDeleting(undefined)
 		saved.setNaming(false)
 		setEditedName('')
 		saved.remove(name)
+		// The delete button is gone, with the last saved filter the picker too.
+		document.getElementById(tabId('filters'))?.focus()
 	}
 
 	function draftValue(key: string): FilterTableValue | undefined {
@@ -799,9 +872,10 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 		const next = normalize(draft())
 		const entry = editedEntry()
 		// An unedited saved filter applies as from the picker, with its layout.
-		if (entry && sameValues(normalize(entry.values), next) && !sameValues(next, values())) {
+		if (entry && !draftChanged() && entry.name !== saved.current()?.name) {
 			applySaved(entry.name)
 		} else {
+			setPicked(entry?.name ?? '')
 			setValues(next)
 		}
 		showTab('results')
@@ -1074,17 +1148,31 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 		)
 	}
 
+	/** Describes a picker as changed: its visible mark is hidden from assistive technology. */
+	function changedNote(noteId: string): JSX.Element {
+		return (
+			<span id={noteId} hidden>
+				{changedLabel()}
+			</span>
+		)
+	}
+
 	function savedPicker(): JSX.Element {
+		const changed = () => (saved.current() ? undefined : origin()?.name)
 		return (
 			<div class="filter-table-saved">
 				<Combobox
-					value={saved.current()?.name ?? ''}
+					value={origin()?.name ?? ''}
 					onChange={applySaved}
-					options={(saved.entries() ?? []).map((s) => ({ value: s.name, label: s.name }))}
+					// Picking a changed filter again restores it.
+					onReselect={() => applySaved(origin()?.name ?? '')}
+					options={savedOptions(changed())}
 					ariaLabel={savedFiltersLabel()}
 					placeholder={savedFiltersLabel()}
+					describedBy={changed() === undefined ? undefined : `${id}-changed`}
 				/>
-				<Show when={saved.current()}>
+				{changedNote(`${id}-changed`)}
+				<Show when={origin()}>
 					{(current) => (
 						<button
 							type="button"
@@ -1134,6 +1222,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	}
 
 	function saveForm(): JSX.Element {
+		const replaces = () => saved.find(saved.name().trim()) !== undefined
 		return (
 			<form
 				class="filter-table-save"
@@ -1147,6 +1236,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 					type="text"
 					class="filter-table-input"
 					aria-label={saveNameLabel()}
+					aria-describedby={`${id}-replaces`}
 					placeholder={saveNameLabel()}
 					value={saved.name()}
 					onInput={(e) => saved.setName(e.currentTarget.value)}
@@ -1180,6 +1270,12 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 				>
 					{local.cancelLabel ?? 'Cancel'}
 				</button>
+				<p id={`${id}-replaces`} class="filter-table-save-hint" role="status">
+					{replaces()
+						? (local.replaceSavedFilterHint ??
+							'Replaces the saved filter with this name.')
+						: ''}
+				</p>
 			</form>
 		)
 	}
@@ -1261,22 +1357,21 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 							id={`${id}-saved`}
 							value={editedEntry()?.name ?? ''}
 							onChange={editSaved}
-							options={(saved.entries() ?? []).map((s) => ({
-								value: s.name,
-								label: s.name,
-							}))}
+							onReselect={() => editSaved(editedName())}
+							options={savedOptions(draftChanged() ? editedName() : undefined)}
+							describedBy={draftChanged() ? `${id}-draft-changed` : undefined}
 						/>
+						{changedNote(`${id}-draft-changed`)}
 						<Show when={editedEntry()}>
 							{(entry) => {
-								const label = () =>
-									`${local.deleteSavedFilterLabel ?? 'Delete saved filter'} ${entry().name}`
+								const label = () => `${deleteSavedFilterLabel()} ${entry().name}`
 								return (
 									<button
 										type="button"
 										class="filter-table-button"
 										aria-label={label()}
 										title={label()}
-										onClick={() => deleteSaved(entry().name)}
+										onClick={() => setDeleting(entry().name)}
 									>
 										<IconTrash size={16} aria-hidden="true" />
 									</button>
@@ -1299,15 +1394,27 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 						<IconSearch size={16} aria-hidden="true" />
 						{local.applyLabel ?? 'Search'}
 					</button>
+					<Show when={draftChanged()}>
+						<button
+							type="button"
+							class="filter-table-button filter-table-form-save-changes"
+							disabled={!draftHasFilters()}
+							onClick={saveChanges}
+						>
+							<IconDeviceFloppy size={16} aria-hidden="true" />
+							{local.saveChangesLabel ?? 'Save changes'}
+						</button>
+					</Show>
 					<Show when={saved.entries() !== undefined && !saved.naming()}>
 						<button
+							ref={saveButton}
 							type="button"
 							class="filter-table-button filter-table-form-save"
 							disabled={!draftHasFilters()}
 							onClick={startSaving}
 						>
 							<IconDeviceFloppy size={16} aria-hidden="true" />
-							{saveLabel()}
+							{editedEntry() ? (local.saveNewLabel ?? 'Save as new') : saveLabel()}
 						</button>
 					</Show>
 					<button type="button" class="filter-table-button" onClick={reset}>
@@ -1316,6 +1423,44 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 					</button>
 				</div>
 			</form>
+		)
+	}
+
+	function deleteDialog(): JSX.Element {
+		const question = (name: string) =>
+			local.deleteSavedFilterQuestion?.(name) ?? `Delete the saved filter “${name}”?`
+		return (
+			<Modal
+				open={deleting() !== undefined}
+				onClose={() => setDeleting(undefined)}
+				role="alertdialog"
+				ariaLabel={`${deleteSavedFilterLabel()} ${deleting() ?? ''}`}
+				describedBy={`${id}-delete-question`}
+				hideCloseButton
+				footer={
+					<>
+						<button
+							type="button"
+							class="filter-table-button"
+							onClick={() => setDeleting(undefined)}
+						>
+							{local.cancelLabel ?? 'Cancel'}
+						</button>
+						<button
+							type="button"
+							class="filter-table-button filter-table-button-danger"
+							onClick={deleteSaved}
+						>
+							<IconTrash size={16} aria-hidden="true" />
+							{local.deleteLabel ?? 'Delete'}
+						</button>
+					</>
+				}
+			>
+				<p id={`${id}-delete-question`} class="filter-table-delete-question">
+					{question(deleting() ?? '')}
+				</p>
+			</Modal>
 		)
 	}
 
@@ -1351,6 +1496,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 					<Show when={saved.naming()}>{saveForm()}</Show>
 				</div>
 			</div>
+			{deleteDialog()}
 		</div>
 	)
 }

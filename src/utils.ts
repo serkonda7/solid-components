@@ -67,12 +67,29 @@ export function createSavedEntries<T extends { name: string }>(options: {
 	entries: () => T[] | undefined
 	/** Whether `entry` equals the current state. */
 	matches: (entry: T) => boolean
+	/** Name of the entry that is current if several match. */
+	preferred?: () => string
 	onChange: (entries: T[]) => void
 }) {
 	const entries = createMemo(options.entries)
-	const current = createMemo(() => entries()?.find(options.matches))
+	const find = (name: string): T | undefined => entries()?.find((entry) => entry.name === name)
+	const current = createMemo(() => {
+		const preferred = options.preferred && find(options.preferred())
+		return preferred && options.matches(preferred)
+			? preferred
+			: entries()?.find(options.matches)
+	})
 	const [naming, setNaming] = createSignal(false)
 	const [name, setName] = createSignal('')
+	/** Emits the list with `entry`, replacing one of the same name in place. */
+	function put(entry: T): void {
+		const list = entries() ?? []
+		options.onChange(
+			list.some((other) => other.name === entry.name)
+				? list.map((other) => (other.name === entry.name ? entry : other))
+				: [...list, entry],
+		)
+	}
 	return {
 		entries,
 		current,
@@ -80,7 +97,8 @@ export function createSavedEntries<T extends { name: string }>(options: {
 		setNaming,
 		name,
 		setName,
-		find: (name: string): T | undefined => entries()?.find((entry) => entry.name === name),
+		find,
+		put,
 		/** Starts naming a state, prefilled with `initial` or the current state's saved name. */
 		startNaming(initial = current()?.name ?? ''): void {
 			setName(initial)
@@ -93,13 +111,7 @@ export function createSavedEntries<T extends { name: string }>(options: {
 		save(create: (name: string) => T): boolean {
 			const trimmed = name().trim()
 			if (trimmed === '') return false
-			const list = entries() ?? []
-			const entry = create(trimmed)
-			options.onChange(
-				list.some((other) => other.name === trimmed)
-					? list.map((other) => (other.name === trimmed ? entry : other))
-					: [...list, entry],
-			)
+			put(create(trimmed))
 			return true
 		},
 		/** Emits the list without the entry called `name`. */
