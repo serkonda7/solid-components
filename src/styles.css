@@ -691,7 +691,7 @@ scroll away with the table. */
 }
 
 /* Preview of the highlighted option, beside the list (outside its scroll box).
-   Without room on the right, the component sets `--combobox-preview-*`. */
+   The component sets `--combobox-preview-*` to keep it off the list and in the viewport. */
 .combobox-preview {
 	position: fixed;
 	inset: auto;
@@ -860,10 +860,18 @@ scroll away with the table. */
 }
 
 /* Options with a detail line up in two columns: the detail starts right
-   after the longest label. */
+   after the longest label. The list grows past the input to fit them, up to the
+   viewport's edges; only then are cells cut off, keeping a readable width. */
 .combobox-list-detail {
 	display: grid;
-	grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+	width: max-content;
+	min-width: var(--combobox-anchor-width, 0);
+	max-width: calc(100% - 1rem);
+	translate: min(
+		0px,
+		calc(var(--combobox-list-max-right, 100vw) - var(--combobox-anchor-left, 0px) - 100%)
+	);
+	grid-template-columns: minmax(3rem, max-content) minmax(5rem, 1fr);
 	column-gap: 1rem;
 	align-content: start;
 }
@@ -1297,8 +1305,7 @@ components work without that wrapper, so no selector here depends on it. */
 		display: none;
 	}
 
-	/* The quick search, the saved filter picker and the column button share one
-	row; pills wrap below. */
+	/* The quick search and the saved filter picker share one row; pills wrap below. */
 	.filter-table-toolbar > .filter-table-search,
 	.filter-table-toolbar > .filter-table-saved {
 		flex: 1 1 0;
@@ -1316,6 +1323,27 @@ components work without that wrapper, so no selector here depends on it. */
 
 	.filter-table-toolbar .filter-table-search-shortcut {
 		display: none;
+	}
+
+	/* The column button moves up beside the tabs. Without `right`, it stays at
+	the end of the toolbar's content box, whatever padding that has. */
+	.filter-table .data-table-toolbar {
+		position: relative;
+	}
+
+	.filter-table .data-table-customizer {
+		position: absolute;
+		/* The margin and border of the tabs, and a gap above the border. */
+		bottom: calc(100% + 0.75rem + 1px + 0.1rem);
+	}
+
+	.filter-table:has(.data-table-customizer) > .filter-table-tabs {
+		flex-wrap: wrap;
+		padding-right: 4rem;
+	}
+
+	.filter-table-tab {
+		padding-inline: 0.625rem;
 	}
 
 	/* Only the icon shows; the label still names the button. */
@@ -1732,6 +1760,16 @@ nav scrolls instead of the sidebar, its scrollbar right on the sidebar's edge. *
 	background: var(--nav-sidebar-bg, var(--surface, light-dark(#ffffff, #1d2024)));
 }
 
+/* In a modal drawer the sidebar fills the panel, which has its own edge, padding
+and background. `:where()` keeps it overridable by a single class. */
+:where(.modal-drawer .modal-body) > .nav-sidebar {
+	width: 100%;
+	min-height: 100%;
+	padding: 0;
+	border-right: 0;
+	background: none;
+}
+
 .nav-sidebar-header,
 .nav-sidebar-footer {
 	flex-shrink: 0;
@@ -1756,6 +1794,14 @@ nav scrolls instead of the sidebar, its scrollbar right on the sidebar's edge. *
 	overflow-y: auto;
 	overscroll-behavior: contain;
 	scrollbar-width: thin;
+}
+
+:where(.modal-drawer .modal-body > .nav-sidebar) > .nav-sidebar-nav {
+	padding-right: 0;
+}
+
+:where(.modal-drawer .modal-body > .nav-sidebar) > :is(.nav-sidebar-header, .nav-sidebar-footer) {
+	margin-right: 0;
 }
 
 .nav-sidebar-group,

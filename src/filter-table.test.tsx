@@ -1287,7 +1287,7 @@ test('a changed saved filter keeps its name readable on a narrow screen', async 
 	expect(button(container, 'Reset').getAttribute('aria-label')).toBe('Reset')
 })
 
-test('the toolbar takes one row on a narrow screen, with pills below', async () => {
+test('a narrow screen has the column button beside the tabs, above one toolbar row', async () => {
 	await page.viewport(360, 800)
 	const container = mountNearby({
 		savedFilters: [{ name: 'Arista inventory', values: { category: 'Audio' } }],
@@ -1302,24 +1302,27 @@ test('the toolbar takes one row on a narrow screen, with pills below', async () 
 		if (!element) throw new Error(`No ${selector}`)
 		return element.getBoundingClientRect()
 	}
-	const expectOneRow = (): void => {
+	const expectTwoRows = (): void => {
 		const search = rect('.filter-table-search')
 		const saved = rect('.filter-table-saved')
 		const columnsButton = rect('.data-table-customizer')
 		expect(saved.left).toBeGreaterThanOrEqual(search.right)
-		expect(columnsButton.left).toBeGreaterThanOrEqual(saved.right)
+		const filtersTab = tab(container, 'Filters').getBoundingClientRect()
+		expect(columnsButton.left).toBeGreaterThanOrEqual(filtersTab.right)
+		expect(columnsButton.right).toBeCloseTo(saved.right, 0)
+		expect(columnsButton.top).toBeGreaterThanOrEqual(rect('.filter-table').top)
+		expect(columnsButton.bottom).toBeLessThanOrEqual(rect('.filter-table-tabs').bottom)
 		expect(saved.top).toBeLessThan(search.bottom)
-		expect(columnsButton.top).toBeLessThan(search.bottom)
-		expect(search.width).toBeGreaterThan(100)
+		expect(search.width).toBeGreaterThan(130)
 	}
-	expectOneRow()
+	expectTwoRows()
 	expect(container.querySelector('.data-table-customizer-button')?.textContent).toContain(
 		'Columns',
 	)
 	const picker = container.querySelector<HTMLInputElement>('.filter-table-saved input')
 	if (!picker) throw new Error('No saved filter picker')
 	pick(picker, 'Arista inventory')
-	expectOneRow()
+	expectTwoRows()
 	expect(rect('.filter-table-pills').top).toBeGreaterThanOrEqual(
 		rect('.filter-table-search').bottom,
 	)

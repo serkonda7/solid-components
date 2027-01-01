@@ -237,7 +237,7 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
   layout; "Save as new" below the form asks for a name. A hint shows when the
   name is taken: saving then replaces that filter, e.g. to change its layout.
 - Up to 640px wide, the form's reset button shows only its icon. So does the "Columns"
-  button, which shares one row with the quick search and the saved filter picker.
+  button, which moves up beside the tabs while the Results tab is open.
 - The trash button deletes the loaded filter and keeps its values in the form. Each
   entry of the picker's list has one too (or the Delete key), which deletes it without
   loading it. Both ask first, so don't confirm again in `onSavedFiltersChange`.
@@ -359,9 +359,9 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
 - The open list and the preview are popovers in the top layer: no ancestor's
   `overflow` clips them. The list follows the input on scroll. It opens above
   when less than 200 px is available below and there is more room above.
-  The list sets `--combobox-anchor-width`
-  (the input's width), e.g. `min-width: var(--combobox-anchor-width)` for a list
-  wider than the input; `%` sizes refer to the viewport.
+  The list is as wide as the input; with `detail` it grows to fit its columns, up to
+  the viewport's edges, where cells get an ellipsis. To size it yourself, use
+  `--combobox-anchor-width` (the input's width); `%` sizes refer to the viewport.
 - `detail` accepts one `ComboboxDetail` or a readonly array of them. Each cell
   can be a string or `{ text, icon? }`. Array entries align in columns across
   options. Use `''` to leave a cell empty.
@@ -597,7 +597,8 @@ in a new tab.
   rail, render both and hide one under `.nav-sidebar-collapsed`.
 - `header`/`footer` render above/below the scrolling nav. Height and position
   (e.g. sticky) are yours to set via `class`.
-- Mobile: render it inside `<Modal placement="start">`.
+- Mobile: render it inside `<Modal placement="start">`. As a direct child it fills
+  the drawer and drops its own border, padding and background.
 
 ## Vite plugin (`@serkonda7/solid-components/vite`)
 

@@ -54,6 +54,8 @@ function anchorStyle(root: HTMLElement): JSX.CSSProperties {
 		'--combobox-anchor-width': `${rect.width}px`,
 		'--combobox-list-top': up ? 'auto' : `${rect.bottom + LIST_GAP}px`,
 		'--combobox-list-bottom': up ? `${window.innerHeight - rect.top + LIST_GAP}px` : 'auto',
+		// A list wider than the input shifts left to end here at the latest.
+		'--combobox-list-max-right': `${Math.max(rect.right, document.documentElement.clientWidth - VIEWPORT_MARGIN)}px`,
 		'--combobox-list-room': `${Math.max(up ? above : below, 0)}px`,
 	}
 }
@@ -64,8 +66,8 @@ const PREVIEW_GAP = 6.4
 const PREVIEW_MARGIN = 8
 
 /**
- * Where the preview goes without room right of the combobox, its place in the
- * CSS: left of it, else past the list, else on the combobox's other side.
+ * Where the preview goes: right of the combobox and its list, which may be
+ * wider, else left of them, else past the list, else on the combobox's other side.
  */
 function previewStyle(
 	root: HTMLElement,
@@ -76,11 +78,12 @@ function previewStyle(
 	const { offsetWidth: width, offsetHeight: height } = preview
 	const maxLeft = window.innerWidth - PREVIEW_MARGIN - width
 	const maxTop = window.innerHeight - PREVIEW_MARGIN - height
-	if (rect.right + PREVIEW_GAP <= maxLeft) return {}
-	const before = rect.left - PREVIEW_GAP - width
+	const listRect = list?.getBoundingClientRect() ?? rect
+	const after = Math.max(rect.right, listRect.right) + PREVIEW_GAP
+	if (after <= maxLeft) return { '--combobox-preview-left': `${after}px` }
+	const before = Math.min(rect.left, listRect.left) - PREVIEW_GAP - width
 	if (before >= PREVIEW_MARGIN) return { '--combobox-preview-left': `${before}px` }
 
-	const listRect = list?.getBoundingClientRect() ?? rect
 	const below = Math.max(rect.bottom, listRect.bottom) + PREVIEW_GAP
 	const above = Math.min(rect.top, listRect.top) - PREVIEW_GAP - height
 	const up = listRect.top < rect.top
@@ -891,7 +894,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					...anchor(),
 					...(detailColumns().length > 1
 						? {
-								'grid-template-columns': `minmax(0, max-content) repeat(${detailColumns().length - 1}, minmax(0, max-content)) minmax(0, 1fr)`,
+								'grid-template-columns': `repeat(${detailColumns().length}, minmax(3rem, max-content)) minmax(5rem, 1fr)`,
 							}
 						: {}),
 				}}

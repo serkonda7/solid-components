@@ -302,6 +302,50 @@ test('the preview stays in the viewport and off the list', async () => {
 	expect(above.preview.bottom).toBeLessThan(above.list.top)
 })
 
+const wideOptions = (repeat = 1): ComboboxOption[] =>
+	Array.from({ length: 30 }, (_, i) => ({
+		value: i + 1,
+		label: `Server room ${i}`,
+		detail: ['Building A > Basement '.repeat(repeat), 'Berlin'],
+		preview: () => <div style={{ width: '50px', height: '40px' }} />,
+	}))
+
+test.each(['left: 10px', 'right: 10px'])(
+	'the list grows past a narrow input to fit its details (%s)',
+	async (side) => {
+		const { input } = mount(undefined, wideOptions())
+		const root = input.closest('.combobox') as HTMLElement
+		root.style.cssText = `position: absolute; top: 0; ${side}; width: 120px`
+		press(input, 'ArrowDown')
+		press(input, 'ArrowDown')
+		await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+		const list = document.querySelector('.combobox-list') as HTMLElement
+		const rect = list.getBoundingClientRect()
+		expect(rect.width).toBeGreaterThan(120)
+		expect(rect.left).toBeGreaterThanOrEqual(0)
+		expect(rect.right).toBeLessThanOrEqual(window.innerWidth)
+		for (const cell of list.querySelectorAll('.combobox-option-label, .combobox-detail')) {
+			expect(cell.scrollWidth).toBeLessThanOrEqual(cell.clientWidth)
+		}
+		const preview = document.querySelector('.combobox-preview')?.getBoundingClientRect()
+		if (!preview) throw new Error('No preview')
+		const apart =
+			preview.left >= rect.right || preview.right <= rect.left || preview.top >= rect.bottom
+		expect(apart).toBe(true)
+	},
+)
+
+test('details too wide for the viewport are cut off, keeping the last column readable', () => {
+	const { input } = mount(undefined, wideOptions(20))
+	press(input, 'ArrowDown')
+	const list = document.querySelector('.combobox-list') as HTMLElement
+	expect(list.getBoundingClientRect().right).toBeLessThanOrEqual(window.innerWidth)
+	expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth)
+	const cells = list.querySelectorAll('[data-index="1"] > .combobox-detail')
+	expect(cells[0]?.scrollWidth).toBeGreaterThan(cells[0]?.clientWidth ?? 0)
+	expect(cells[1]?.clientWidth).toBeGreaterThanOrEqual(64)
+})
+
 function mountFreeText(): { input: HTMLInputElement; value: () => string } {
 	const container = document.createElement('div')
 	document.body.append(container)
