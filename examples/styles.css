@@ -23,6 +23,7 @@ main.wide {
 
 h1 {
 	margin-bottom: 8px;
+	overflow-wrap: anywhere;
 }
 p {
 	color: #9b9da5;
@@ -96,6 +97,10 @@ button:hover {
 }
 
 @media (max-width: 640px) {
+	h1 {
+		font-size: clamp(1.5rem, 8vw, 2rem);
+	}
+
 	main {
 		padding-inline: 12px;
 	}

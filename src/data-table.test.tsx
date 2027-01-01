@@ -56,6 +56,25 @@ function sortButton(container: HTMLElement, label: string): HTMLButtonElement {
 	return button
 }
 
+test('the sort button covers the header padding but leaves the resize handle accessible', () => {
+	const container = document.createElement('div')
+	document.body.append(container)
+	dispose = render(
+		() => (
+			<DataTable rows={rows} columns={columns} getRowId={(row) => row.id} resizableColumns />
+		),
+		container,
+	)
+	const button = sortButton(container, 'Name')
+	const header = button.closest('th')!
+	header.style.padding = '16px'
+	const { left, top, right } = header.getBoundingClientRect()
+	expect(document.elementFromPoint(left + 8, top + 5)).toBe(button)
+	expect(document.elementFromPoint(right - 2, top + 5)).toBe(
+		header.querySelector('.data-table-resize-handle'),
+	)
+})
+
 test('sorting does not change column widths', () => {
 	const container = mount()
 	const initial = columnWidths(container)

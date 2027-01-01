@@ -408,6 +408,11 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 		setTab(name)
 	}
 
+	function returnToResults(): void {
+		showTab('results')
+		document.getElementById(tabId('results'))?.focus()
+	}
+
 	function selectTab(name: Tab): void {
 		if (name === 'filters') {
 			// A search applied later would reset the draft while it is edited.
@@ -555,8 +560,8 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 				<FilterForm
 					state={state}
 					layouts={savedLayouts().map((layout) => layout.name)}
-					onApply={() => showTab('results')}
-					onReset={() => showTab('results')}
+					onApply={returnToResults}
+					onReset={returnToResults}
 					// With the last saved filter the picker is gone too.
 					onSavedFilterDeleted={() => document.getElementById(tabId('filters'))?.focus()}
 				/>

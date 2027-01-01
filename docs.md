@@ -40,6 +40,7 @@ to `column.getValue(row)` and then `null`. A column key alone leaves the cell bl
 
 ### Sorting
 `sortable: true` headers cycle `asc` → `desc` → unsorted.
+The whole sortable header cell activates sorting except for the resize handle.
 
 - Uncontrolled: sorts `rows` from `defaultSort`, by `column.sortValue(row)`, else
   `row[key]`. Numbers and `Date`s compare natively, the rest via `localeCompare`
@@ -143,6 +144,7 @@ Server-side only: `rows` is the current page.
 `FilterTable` accepts `DataTable` props except `toolbar`, which it supplies itself.
 `class` applies to the outer wrapper. The Results and Filters panels stay mounted
 when you switch tabs, preserving the table's sort and column state.
+Applying or resetting the form returns focus to the Results tab and brings it into view.
 
 ```tsx
 const filters: FilterTableFilter<Device>[] = [
@@ -395,6 +397,7 @@ Picks become removable chips and leave the list, which stays
 open. Backspace in the empty search removes the last chip. Tab adds the highlighted
 option only if it was typed or arrowed to since the last pick, then closes the list.
 
+- On coarse pointers, chip remove buttons have a minimum target size of 2rem × 2rem.
 - `sortable`: chips can be dragged to reorder.
 - `chipStart(value, index)`: content at the start of each chip.
 - Chips show the option's details muted after the label.
@@ -460,6 +463,7 @@ Small rounded label for tags, statuses or applied filters. Static unless given
 
 - `variant`: `accent` (default) or `neutral`. Also `icon`, `title`, `disabled`.
 - The remove button's name is `removeLabel` (`Remove`) followed by the pill's text.
+- On coarse pointers, the remove button has a minimum target size of 2rem × 2rem.
 - Long content truncates with an ellipsis; set `title` for the full text.
 - Wrap pills in a list (`<ul>`/`<li>`) yourself where they form one.
 
@@ -581,7 +585,8 @@ in a new tab.
 ```
 
 - Items: `active` highlights and sets `aria-current="page"`; you decide which.
-- `actions` show on hover, focus or when active; one without `href` is disabled.
+- `actions` stay visible on coarse pointers. Otherwise they appear on hover, focus
+  or when active. An action without `href` is disabled.
   Unhandled action clicks navigate with `location.assign`.
 - Headings fold their group: uncontrolled (saved under `storageKey`) or controlled
   via `foldedGroups`/`onFoldedGroupsChange`. The group `id` defaults to `label`. A group

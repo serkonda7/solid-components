@@ -294,7 +294,7 @@ data grids, so rows still span the container. */
 	text-overflow: ellipsis;
 }
 
-.data-table th:has(> .data-table-resize-handle) {
+.data-table th:has(> .data-table-sort, > .data-table-resize-handle) {
 	position: relative;
 }
 
@@ -392,6 +392,14 @@ scroll away with the table. */
 	letter-spacing: inherit;
 	cursor: pointer;
 	white-space: nowrap;
+}
+
+/* Extend the button across the cell below the resize handle, without
+changing the header's intrinsic size or alignment. */
+.data-table-sort::before {
+	content: '';
+	position: absolute;
+	inset: 0;
 }
 
 .data-table-sort:hover {
@@ -1932,6 +1940,12 @@ and background. `:where()` keeps it overridable by a single class. */
 	opacity: 1;
 }
 
+@media (pointer: coarse) {
+	.nav-sidebar-action {
+		opacity: 1;
+	}
+}
+
 .nav-sidebar-action:hover:not(:disabled) {
 	border-color: var(--nav-sidebar-border, var(--border, light-dark(#d0d0d0, #3a3e45)));
 	color: inherit;
@@ -2046,6 +2060,22 @@ to it, taking only the rail's width in a flex row. */
 
 .pill-remove {
 	flex-shrink: 0;
+}
+
+@media (pointer: coarse) {
+	.combobox-chip:has(.combobox-chip-remove),
+	.pill:has(.pill-remove) {
+		padding-inline-end: 0;
+	}
+
+	.combobox-chip-remove,
+	.pill-remove {
+		flex: none;
+		align-items: center;
+		justify-content: center;
+		min-width: 2rem;
+		min-height: 2rem;
+	}
 }
 
 .pill-action:hover,

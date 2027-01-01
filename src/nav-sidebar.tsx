@@ -38,7 +38,7 @@ export interface NavSidebarItem {
 	icon?: NavSidebarIcon
 	/** Highlights the item and sets `aria-current="page"`. */
 	active?: boolean
-	/** Hover actions after the label; hidden in the icon rail. */
+	/** Actions after the label; hidden in the icon rail. */
 	actions?: readonly NavSidebarAction[]
 }
 

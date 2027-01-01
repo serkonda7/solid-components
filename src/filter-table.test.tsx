@@ -1150,6 +1150,16 @@ function button(container: HTMLElement, label: string): HTMLButtonElement {
 	return found
 }
 
+test.each(['Search', 'Reset'])('%s returns focus to the Results tab', (action) => {
+	const container = mount()
+	tab(container, 'Filters').click()
+	type(input(container, 'Name'), 'Lamp')
+	const control = button(container, action)
+	control.focus()
+	control.click()
+	expect(document.activeElement).toBe(tab(container, 'Results'))
+})
+
 test('a single-choice select holds one string and replaces it', () => {
 	const onChange = vi.fn()
 	const container = mountNearby({ onFilterValuesChange: onChange })
