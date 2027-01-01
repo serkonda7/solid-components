@@ -1,7 +1,7 @@
 import { createSignal } from 'solid-js'
 import { render } from 'solid-js/web'
 import { afterEach, expect, test, vi } from 'vitest'
-import { Combobox, type ComboboxOption, MultiCombobox } from '.'
+import { Combobox, type ComboboxOption, type ComboboxProps, MultiCombobox } from '.'
 import './styles.css'
 
 const options: ComboboxOption[] = [
@@ -559,4 +559,137 @@ test('a long label is cut off before its delete button', () => {
 		button?.getBoundingClientRect().left ?? Number.NaN,
 	)
 	expect(right('.combobox-option-delete')).toBeLessThanOrEqual(right('.combobox-list'))
+})
+
+function mountSearch(props: Partial<ComboboxProps> = {}, multiple = false) {
+	const container = document.createElement('div')
+	document.body.append(container)
+	const [value, setValue] = createSignal('')
+	const [values, setValues] = createSignal<string[]>([])
+	const [found, setFound] = createSignal<ComboboxOption[]>([])
+	const [loading, setLoading] = createSignal(false)
+	const [error, setError] = createSignal<string>()
+	const onSearch = vi.fn((query: string) => {
+		setFound([])
+		setLoading(query !== '')
+	})
+	const shared = {
+		onSearch,
+		searchDebounce: 20,
+		minSearchLength: 2,
+		get options() {
+			return found()
+		},
+		get loading() {
+			return loading()
+		},
+		get error() {
+			return error()
+		},
+	}
+	dispose = render(
+		() =>
+			multiple ? (
+				<MultiCombobox {...shared} values={values()} onChange={setValues} />
+			) : (
+				<Combobox {...shared} {...props} value={value()} onChange={setValue} />
+			),
+		container,
+	)
+	return {
+		input: container.querySelector('input') as HTMLInputElement,
+		container,
+		onSearch,
+		value,
+		values,
+		setValue,
+		setError,
+		answer(options: ComboboxOption[]) {
+			setFound(options)
+			setLoading(false)
+		},
+		list: () => container.querySelector('.combobox-list')?.textContent,
+	}
+}
+
+test('onSearch gets the text once typing pauses and its options are not filtered', async () => {
+	const s = mountSearch()
+	type(s.input, 'a')
+	expect(s.list()).toBe('Type at least 2 characters')
+	type(s.input, 'al')
+	type(s.input, ' alp ')
+	expect(s.list()).toBe('Searching…')
+	expect(s.onSearch).not.toHaveBeenCalled()
+	await vi.waitFor(() => expect(s.onSearch.mock.calls).toEqual([['alp']]))
+	expect(s.list()).toBe('Searching…')
+	s.answer([{ value: 7, label: 'Synonym' }])
+	expect(s.list()).toBe('Synonym')
+	press(s.input, 'Enter')
+	expect(s.value()).toBe('7')
+	// Closing resets the search; the label stays.
+	expect(s.onSearch).toHaveBeenLastCalledWith('')
+	expect(s.input.value).toBe('Synonym')
+})
+
+test('nothing is picked while a search is pending', async () => {
+	const onAdd = vi.fn()
+	const s = mountSearch({ onAdd })
+	type(s.input, 'alpha')
+	await vi.waitFor(() => expect(s.onSearch).toHaveBeenCalledOnce())
+	s.answer(options)
+	type(s.input, 'beta')
+	press(s.input, 'Enter')
+	expect(s.value()).toBe('')
+	expect(onAdd).not.toHaveBeenCalled()
+	expect(s.input.getAttribute('aria-expanded')).toBe('true')
+	press(s.input, 'Tab')
+	expect(s.value()).toBe('')
+	expect(s.input.getAttribute('aria-expanded')).toBe('false')
+	// Closed before the pause was over: never searched.
+	await new Promise((resolve) => setTimeout(resolve, 50))
+	expect(s.onSearch.mock.calls).toEqual([['alpha'], ['']])
+})
+
+test('results highlight the first option that can be picked', async () => {
+	const s = mountSearch({ onAdd: () => {} })
+	type(s.input, 'alpha')
+	await vi.waitFor(() => expect(s.onSearch).toHaveBeenCalledOnce())
+	s.answer([
+		{ value: 1, label: 'Alpha', disabled: true },
+		{ value: 2, label: 'Alphabet' },
+	])
+	press(s.input, 'Enter')
+	expect(s.value()).toBe('2')
+})
+
+test('a failed search shows its error, no matches only an empty result', async () => {
+	const s = mountSearch()
+	type(s.input, 'alpha')
+	await vi.waitFor(() => expect(s.onSearch).toHaveBeenCalledOnce())
+	s.setError('Search failed')
+	s.answer([])
+	expect(s.list()).toBe('Search failed')
+	s.setError(undefined)
+	expect(s.list()).toBe('No matching objects')
+})
+
+test('selectedOptions label a value the options lack', () => {
+	const s = mountSearch({ selectedOptions: [{ value: 9, label: 'Stored' }] })
+	s.setValue('9')
+	expect(s.input.value).toBe('Stored')
+})
+
+test('MultiCombobox keeps the chips of earlier searches and starts a new one after a pick', async () => {
+	const s = mountSearch({}, true)
+	for (const option of options.slice(0, 2)) {
+		type(s.input, option.label)
+		await vi.waitFor(() => expect(s.onSearch).toHaveBeenLastCalledWith(option.label))
+		s.answer([option])
+		press(s.input, 'Enter')
+		expect(s.onSearch).toHaveBeenLastCalledWith('')
+		expect(s.list()).toBe('Type at least 2 characters')
+	}
+	expect(s.values()).toEqual(['1', '2'])
+	const chips = [...s.container.querySelectorAll('.combobox-chip')].map((c) => c.textContent)
+	expect(chips).toEqual(['AlphaFirst', 'BetaSecond'])
 })

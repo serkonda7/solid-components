@@ -396,6 +396,44 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
   Enter and Tab keep the text until you highlight a suggestion.
   Picking a suggestion passes its value as a string. `emptyLabel` is ignored.
 
+### Searching on a server
+
+`onSearch(query)` hands the search to you: put the matches into `options`, which are then
+shown unfiltered. Works the same in `MultiCombobox`.
+
+```tsx
+const [query, setQuery] = createSignal('')
+const books = useQuery(() => ({
+  queryKey: ['books', query()],
+  queryFn: () => searchBooks(query()),
+  enabled: query() !== '',
+}))
+
+<Combobox
+  value={bookId()}
+  onChange={setBookId}
+  onSearch={setQuery}
+  minSearchLength={2}
+  options={(books.data ?? []).map((b) => ({ value: b.id, label: b.title }))}
+  loading={books.isFetching}
+  error={books.isError ? 'Search failed' : undefined}
+  selectedOptions={[{ value: book.id, label: book.title }]}
+/>
+```
+
+- It gets the trimmed text `searchDebounce` ms (200) after the last key, and `''` at once
+  when the text is cleared or too short, after a pick in `MultiCombobox`, and when the list
+  closes. It is not called for the initial `''`.
+- Ignore answers to older texts, e.g. by having the text in the query key as above.
+- Until the pause is over and while `loading`, the options are hidden and Enter and Tab pick
+  nothing, so nobody picks a result of the previous text.
+- `minSearchLength` (0): shorter texts show `minSearchLabel` (`Type at least <n> characters`).
+- `loading` shows `loadingLabel` (`Searching…`) and `error` its text in place of the
+  options. Both also work without `onSearch`.
+- `selectedOptions` label a stored value that `options` lack. Options picked from a result
+  are remembered while mounted.
+- With `freeText`, these texts don't open the list on their own.
+
 ### MultiCombobox
 
 `MultiCombobox` shares `ComboboxBaseProps` with `Combobox`. It takes

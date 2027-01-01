@@ -21,6 +21,22 @@ export function ComboboxExample() {
 	const [added, setAdded] = createSignal<string>()
 	const [room, setRoom] = createSignal('')
 	const [productSet, setProductSet] = createSignal<string[]>([])
+	const [remote, setRemote] = createSignal('')
+	const [results, setResults] = createSignal<ComboboxOption[]>([])
+	const [loading, setLoading] = createSignal(false)
+	let timer: ReturnType<typeof setTimeout> | undefined
+	/** Stands in for a server that takes a moment. */
+	function searchProducts(query: string) {
+		clearTimeout(timer)
+		setResults([])
+		setLoading(query !== '')
+		if (query === '') return
+		timer = setTimeout(() => {
+			const text = query.toLowerCase()
+			setResults(productOptions.filter((o) => o.label.toLowerCase().includes(text)))
+			setLoading(false)
+		}, 500)
+	}
 	const [ranking, setRanking] = createSignal<string[]>(['1', '2', '3'])
 
 	return (
@@ -70,6 +86,23 @@ export function ComboboxExample() {
 					onChange={setRoom}
 					options={roomOptions}
 					emptyLabel="No room"
+				/>
+			</section>
+
+			<h2>Searching on a server</h2>
+			<p>
+				<code>onSearch</code> receives the typed text once typing pauses.
+			</p>
+			<section class="combobox-demo">
+				<label for="remote-combobox">Product</label>
+				<Combobox
+					id="remote-combobox"
+					value={remote()}
+					onChange={setRemote}
+					onSearch={searchProducts}
+					minSearchLength={2}
+					options={results()}
+					loading={loading()}
 				/>
 			</section>
 

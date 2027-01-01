@@ -174,6 +174,29 @@ export interface ComboboxBaseProps {
 	describedBy?: string
 	/** Called whenever the list opens, e.g. to refetch the options. */
 	onOpen?: () => unknown
+	/**
+	 * Searches elsewhere, e.g. on a server: receives the trimmed search text once
+	 * typing pauses, and `''` when it is cleared, too short or the list closes.
+	 * Update `options` with the matches; they are no longer filtered here.
+	 */
+	onSearch?: (query: string) => void
+	/** Pause in typing before `onSearch`, in ms. Defaults to 200. */
+	searchDebounce?: number
+	/** Shorter texts are not searched and show `minSearchLabel`. Defaults to 0. */
+	minSearchLength?: number
+	/** Defaults to `Type at least <n> characters`. */
+	minSearchLabel?: string
+	/** Shows `loadingLabel` in place of the options. */
+	loading?: boolean
+	/** Defaults to `Searching…`. */
+	loadingLabel?: string
+	/** Shown in the list in place of the options, e.g. when a search failed. */
+	error?: string
+	/**
+	 * Selected options that `options` may lack, so their labels show. Options
+	 * picked from an `onSearch` result are remembered without it.
+	 */
+	selectedOptions?: readonly ComboboxOption[]
 	/** Pins an "Add …" entry at the end of the list; receives the trimmed search text. */
 	onAdd?: (query: string) => void
 	/** Text of the pinned add entry. Defaults to `Add`. */
@@ -335,9 +358,12 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	})
 	// Track selection presence separately so switching values reuses the index.
 	const hasSelection = createMemo(() => (multiple ? values().length > 0 : props.value !== ''))
+	// Options picked from search results, which later results may lack.
+	const pickedOptions = new Map<string, ComboboxOption>()
 	const optionsByValue = createMemo(() => {
 		if (!hasSelection()) return undefined
-		const index = new Map<string, ComboboxOption>()
+		const index = new Map(pickedOptions)
+		for (const option of props.selectedOptions ?? []) index.set(String(option.value), option)
 		for (const option of props.options) index.set(String(option.value), option)
 		return index
 	})
@@ -345,8 +371,27 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	const selected = createMemo(() =>
 		multiple || props.value === '' ? undefined : optionOf(props.value),
 	)
+	const searchText = (): string => (freeText && !typed() ? '' : query().trim())
+	// Typed, but not passed to `onSearch` yet: the options belong to an older text.
+	const [searchPending, setSearchPending] = createSignal(false)
+	const searching = (): boolean => searchPending() || props.loading === true
+	const tooShort = (): boolean =>
+		props.onSearch !== undefined && searchText().length < (props.minSearchLength ?? 0)
+	/** Stands in for the options while there are none to pick from. */
+	const notice = createMemo((): string | undefined => {
+		if (tooShort()) {
+			return props.minSearchLabel ?? `Type at least ${props.minSearchLength} characters`
+		}
+		return searching() ? (props.loadingLabel ?? 'Searching…') : props.error || undefined
+	})
 	const filtered = createMemo((): ComboboxOption[] => {
-		const needle = freeText && !typed() ? '' : query().trim().toLowerCase()
+		const needle = searchText().toLowerCase()
+		if (notice() !== undefined) {
+			return needle === '' ? choices().filter((o) => o.value === '') : []
+		}
+		if (props.onSearch) {
+			return needle === '' ? choices() : choices().filter((o) => o.value !== '')
+		}
 		return needle === ''
 			? choices()
 			: choices().filter(
@@ -442,6 +487,52 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		}
 	})
 
+	let searchTimer: ReturnType<typeof setTimeout> | undefined
+	// The text `options` were last asked for.
+	let searched = ''
+	onCleanup(() => clearTimeout(searchTimer))
+
+	/** Passes `text` to `onSearch`: at once to reset the options, else after the pause. */
+	function search(text: string): void {
+		if (!props.onSearch) return
+		clearTimeout(searchTimer)
+		const next = text.length < (props.minSearchLength ?? 0) ? '' : text
+		const run = (): void => {
+			batch(() => {
+				setSearchPending(false)
+				if (next === searched) return
+				searched = next
+				props.onSearch?.(next)
+			})
+		}
+		if (next === '' || next === searched) {
+			run()
+			return
+		}
+		setSearchPending(true)
+		searchTimer = setTimeout(run, props.searchDebounce ?? 200)
+	}
+
+	// Every opening starts with an empty search.
+	createEffect(on(open, (isOpen) => !isOpen && search(''), { defer: true }))
+
+	/** The entry highlighted before any arrowing. */
+	function initialActive(): number {
+		const index =
+			searchText() === '' ? filtered().findIndex((o) => String(o.value) === props.value) : -1
+		return freeText || index >= 0 ? index : nearestPickable(0)
+	}
+	// Results replace the whole list, so the highlight starts over.
+	createEffect(
+		on(
+			searching,
+			(busy) => {
+				if (!busy && open()) setActive(initialActive())
+			},
+			{ defer: true },
+		),
+	)
+
 	function show(): void {
 		if (open() || !editable()) {
 			return
@@ -453,8 +544,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			setTyped(false)
 			setCursor(undefined)
 			setOpen(true)
-			const index = choices().findIndex((o) => String(o.value) === props.value)
-			setActive(freeText || index >= 0 ? index : nearestPickable(0))
+			setActive(initialActive())
 		})
 		void props.onOpen?.()
 	}
@@ -470,12 +560,14 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		if (option?.disabled && (multiple || String(option.value) !== props.value)) {
 			return
 		}
+		if (props.onSearch && option) pickedOptions.set(String(option.value), option)
 		if (multiple) {
 			// Stay open for the next pick; the picked option leaves the list.
 			if (option) {
 				chosen = false
 				setQuery('')
 				props.onChange?.(String(option.value))
+				search('')
 				setActive(nearestPickable(Math.min(index, Math.max(count() - 1, 0))))
 			}
 			return
@@ -570,9 +662,10 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 				return
 			}
 			e.preventDefault()
-			pick(active())
+			// The highlight would be the add entry, until the results arrive.
+			if (!searching()) pick(active())
 		} else if (e.key === 'Tab') {
-			if (active() < 0) {
+			if (active() < 0 || searching()) {
 				setOpen(false)
 				return
 			}
@@ -736,6 +829,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					setActive(freeText ? -1 : nearestPickable(0))
 				})
 				if (freeText) props.onChange?.(text)
+				search(text.trim())
 			}}
 			onKeyDown={onKeyDown}
 			onBlur={() => setOpen(false)}
@@ -902,6 +996,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 				ref={list}
 				popover="manual"
 				role="listbox"
+				aria-busy={searching() || undefined}
 				onMouseMove={(e) => {
 					titleTruncatedCell(e)
 					if (props.previewAtCursor === true) {
@@ -909,16 +1004,12 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					}
 				}}
 			>
-				<For
-					each={filtered()}
-					fallback={
-						<div class="combobox-empty">
-							{props.noMatchesLabel ?? 'No matching objects'}
-						</div>
-					}
-				>
-					{optionRow}
-				</For>
+				<For each={filtered()}>{optionRow}</For>
+				<Show when={notice() !== undefined || filtered().length === 0}>
+					<div class="combobox-empty">
+						{notice() ?? props.noMatchesLabel ?? 'No matching objects'}
+					</div>
+				</Show>
 				<Show when={props.onAdd}>{addRow()}</Show>
 			</div>
 		)
