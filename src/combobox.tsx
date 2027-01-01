@@ -1,4 +1,4 @@
-import { IconChevronDown, IconPlus, IconX } from '@tabler/icons-solidjs'
+import { IconChevronDown, IconPlus, IconTrash, IconX } from '@tabler/icons-solidjs'
 import type { Component, JSX } from 'solid-js'
 import {
 	batch,
@@ -209,6 +209,14 @@ export interface ComboboxProps extends ComboboxBaseProps {
 	 * `onChange` with the text, picking a suggestion with its value.
 	 */
 	freeText?: boolean
+	/**
+	 * Gives every option but the empty entry a delete button; the Delete key does
+	 * the same for the highlighted one. Closes the list and passes the option's
+	 * value; confirming and removing the option are up to you.
+	 */
+	onDeleteOption?: (value: string) => void
+	/** Tooltip of an option's delete button. Defaults to `Delete <label>`. */
+	deleteOptionLabel?: (label: string) => string
 }
 
 export interface MultiComboboxProps extends ComboboxBaseProps {
@@ -236,6 +244,8 @@ interface ComboboxCoreProps extends ComboboxBaseProps {
 	onReselect?: () => void
 	emptyLabel?: string
 	freeText?: boolean
+	onDeleteOption?: (value: string) => void
+	deleteOptionLabel?: (label: string) => string
 	removeLabel?: (label: string) => string
 	sortable?: boolean
 	chipStart?: (value: string, index: number) => JSX.Element
@@ -473,6 +483,17 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 		else if (reselect && !option.disabled) props.onReselect?.()
 	}
 
+	const deletable = (option: ComboboxOption | undefined): option is ComboboxOption =>
+		props.onDeleteOption !== undefined &&
+		editable() &&
+		option !== undefined &&
+		option.value !== ''
+
+	function deleteOption(option: ComboboxOption): void {
+		setOpen(false)
+		props.onDeleteOption?.(String(option.value))
+	}
+
 	function remove(value: string): void {
 		props.onRemove?.(value)
 		setActive((current) => nearestPickable(Math.min(current, Math.max(count() - 1, 0))))
@@ -522,6 +543,14 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			return
 		}
 		if (!open()) {
+			return
+		}
+		if (e.key === 'Delete' && input?.selectionStart === input?.value.length) {
+			// Elsewhere in the search text, the key deletes the next character.
+			const option = filtered()[active()]
+			if (!deletable(option)) return
+			e.preventDefault()
+			deleteOption(option)
 			return
 		}
 		// With search text, Home and End move the caret in it instead.
@@ -588,6 +617,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					'combobox-option-disabled': option.disabled === true,
 					'combobox-option-active': isActive(index()),
 					'combobox-option-empty': option.value === '',
+					'combobox-option-deletable': deletable(option),
 				}}
 				// Keep focus in the input so blur doesn't close the list first.
 				onMouseDown={(e) => e.preventDefault()}
@@ -615,6 +645,22 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 							/>
 						)}
 					</For>
+				</Show>
+				<Show when={deletable(option)}>
+					{/* Options can't contain controls for assistive technology: it has the Delete key. */}
+					<button
+						type="button"
+						class="combobox-option-delete"
+						tabIndex={-1}
+						aria-hidden="true"
+						title={props.deleteOptionLabel?.(option.label) ?? `Delete ${option.label}`}
+						onClick={(e) => {
+							e.stopPropagation()
+							deleteOption(option)
+						}}
+					>
+						<IconTrash size={14} aria-hidden="true" />
+					</button>
 				</Show>
 			</div>
 		)
@@ -658,6 +704,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			aria-label={props.ariaLabel}
 			aria-describedby={props.describedBy}
 			aria-invalid={props.invalid || undefined}
+			aria-keyshortcuts={props.onDeleteOption && editable() ? 'Delete' : undefined}
 			autocomplete="off"
 			// The chips, not the search text, satisfy a required multi-select.
 			required={props.required && (!multiple || values().length === 0)}

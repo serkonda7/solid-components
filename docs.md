@@ -237,8 +237,10 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
   layout; "Save as new" below the form asks for a name. A hint shows when the
   name is taken: saving then replaces that filter, e.g. to change its layout.
 - Up to 640px wide, the form's reset button shows only its icon.
-- The trash button deletes the loaded filter and keeps its values in the form. It
-  asks first, so don't confirm again in `onSavedFiltersChange`.
+- The trash button deletes the loaded filter and keeps its values in the form. Each
+  entry of the picker's list has one too (or the Delete key), which deletes it without
+  loading it. Both ask first, so don't confirm again in `onSavedFiltersChange`.
+- `savedFilterNameMaxLength` limits the length of typed names.
 - The quick search is saved along with the filters, or alone. Clearing or resetting the filters
   also clears the search if the applied saved filter has one.
 - With `savedLayouts`, saving also picks a layout by name, applied with the filter
@@ -280,7 +282,8 @@ const state = createFilters<Place>({ filters, rows: places, mode: 'live' })
 Call it inside a component or root. Options are read like props, so getters keep them
 reactive (don't spread them). `FilterTable`'s props under these names:
 `filters`, `rows`, `manualFiltering`, `getSearchText` (default: all row values),
-`labels`, `savedFilters`, `onSavedFiltersChange`, `normalizeSaved`, `onSearchCommit`.
+`labels`, `savedFilters`, `onSavedFiltersChange`, `normalizeSaved`,
+`savedFilterNameMaxLength`, `onSearchCommit`.
 Renamed:
 
 | option | `FilterTable` prop |
@@ -309,8 +312,10 @@ All take `state`.
 - `FilterForm`: the grouped form with saving, loading and deleting saved filters.
   `layouts` (names offered when saving), `onApply`, `onReset`,
   `onSavedFilterDeleted` (move the focus; default: the apply button, in `live` mode
-  the reset button).
+  the reset button). Not called after deleting from the picker's list while other
+  filters are left: the picker keeps the focus.
 - `FilterDialog`: a button with the applied count, opening `FilterForm` in a `Modal`.
+  Opening focuses the first field.
   - `submit`: applying or "Reset" closes it.
   - `live`: a footer button closes it, reading `showResults(count)` with
     `resultCount` (number or accessor), else `close`;
@@ -360,6 +365,10 @@ Searchable single-select. Renders only the control: use `<label for={id}>` or
   can be a string or `{ text, icon? }`. Array entries align in columns across
   options. Use `''` to leave a cell empty.
 - `onAdd` pins an add entry last; gets the trimmed search text.
+- `onDeleteOption(value)` adds a delete button to every option but the empty entry
+  (single-select only), with the tooltip `deleteOptionLabel(label)` (`Delete <label>`).
+  Delete does the same for the highlighted option while the caret is at the end of the
+  search text. The list closes; confirming and removing the option are up to you.
 - Option `icon`: any `Component<{ size?: number }>`. `preview`: a `Component` shown
   beside the list while highlighted, `aria-hidden`: on the right, else on the left,
   else below or above where it fits the viewport. `previewAtCursor` shows it at

@@ -68,6 +68,8 @@ export interface FilterTableOwnProps<TRow> {
 	onSavedFiltersChange?: (savedFilters: FilterTableSavedFilter[]) => unknown
 	/** Applied to stored values before they are compared, loaded, or applied. */
 	normalizeSaved?: (values: FilterTableValues) => FilterTableValues
+	/** Longest name the save form accepts, in UTF-16 code units. Unlimited by default. */
+	savedFilterNameMaxLength?: number
 	/** Called before the search is applied; return `true` if you handled the text. */
 	onSearchCommit?: (text: string) => boolean | void
 	/** Pass `rows` through unfiltered, e.g. when the server applies `filterValues`. */
@@ -250,6 +252,7 @@ const OWN_KEYS = [
 	'savedFilters',
 	'onSavedFiltersChange',
 	'normalizeSaved',
+	'savedFilterNameMaxLength',
 	'onSearchCommit',
 	'manualFiltering',
 	'totalCount',
@@ -361,6 +364,9 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 		onSavedFilterApplied: applySavedLayout,
 		get normalizeSaved() {
 			return local.normalizeSaved
+		},
+		get savedFilterNameMaxLength() {
+			return local.savedFilterNameMaxLength
 		},
 		get onSearchCommit() {
 			return local.onSearchCommit

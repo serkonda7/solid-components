@@ -184,6 +184,55 @@ test('the delete confirmation opens on top and leaves the dialog', async () => {
 	expect(dialog()?.contains(document.activeElement)).toBe(true)
 })
 
+test('opening focuses the first field', () => {
+	mount()
+	opener().click()
+	expect(document.activeElement).toBe(nameField())
+})
+
+test('live: a saved filter is deleted from the list without being applied', async () => {
+	const [savedFilters, setSavedFilters] = createSignal<FilterTableSavedFilter[]>([
+		{ name: 'Lamps', values: { name: 'lamp' } },
+		{ name: 'Spots', values: { name: 'spot' } },
+	])
+	const state = mount({
+		mode: 'live',
+		savedFilters,
+		onSavedFiltersChange: setSavedFilters,
+		defaultValues: { name: 'plant' },
+	})
+	const picker = () => find<HTMLInputElement>('dialog input[role="combobox"]')
+	const names = () => savedFilters().map((entry) => entry.name)
+	opener().click()
+
+	await userEvent.click(picker())
+	await userEvent.click(find('button[title="Delete saved filter Spots"]'))
+	expect(document.querySelector('.combobox-list')?.matches(':popover-open')).not.toBe(true)
+	await userEvent.keyboard('{Escape}')
+	expect(names()).toEqual(['Lamps', 'Spots'])
+	expect(document.activeElement).toBe(picker())
+
+	await userEvent.click(picker())
+	await userEvent.click(find('button[title="Delete saved filter Spots"]'))
+	await userEvent.click(find('.filter-table-button-danger'))
+	expect(names()).toEqual(['Lamps'])
+	expect(document.activeElement).toBe(picker())
+
+	// The last one takes the picker with it.
+	await userEvent.keyboard('{ArrowDown}{Delete}')
+	await userEvent.click(find('.filter-table-button-danger'))
+	expect(names()).toEqual([])
+	expect(document.activeElement).toBe(footerButton())
+	expect(state.values()).toEqual({ name: 'plant' })
+})
+
+test('the name of a saved filter can be limited', () => {
+	mount({ savedFilters: [], savedFilterNameMaxLength: 5, defaultValues: { name: 'lamp' } })
+	opener().click()
+	button('Save').click()
+	expect(find<HTMLInputElement>('input[aria-label="Filter name"]').maxLength).toBe(5)
+})
+
 test('the save form closes with the dialog, and Escape closes only the form', async () => {
 	mount({ savedFilters: [], defaultValues: { name: 'lamp' } })
 	const saveName = () =>

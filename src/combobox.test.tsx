@@ -453,3 +453,66 @@ test('name submits the values with forms and invalid marks the input', () => {
 	setDisabled(true)
 	expect(new FormData(form).has('one')).toBe(false)
 })
+
+test('options can be deleted with their button or the Delete key', () => {
+	const container = document.createElement('div')
+	document.body.append(container)
+	const onChange = vi.fn()
+	const onDeleteOption = vi.fn()
+	dispose = render(
+		() => (
+			<Combobox
+				value=""
+				onChange={onChange}
+				options={options}
+				emptyLabel="None"
+				onDeleteOption={onDeleteOption}
+			/>
+		),
+		container,
+	)
+	const input = container.querySelector('input') as HTMLInputElement
+	press(input, 'ArrowDown')
+	// Not the empty entry.
+	expect(container.querySelectorAll('.combobox-option-delete')).toHaveLength(3)
+	press(input, 'Delete')
+	expect(onDeleteOption).not.toHaveBeenCalled()
+
+	container.querySelector<HTMLButtonElement>('button[title="Delete Beta"]')?.click()
+	expect(onDeleteOption).toHaveBeenLastCalledWith('2')
+	expect(input.getAttribute('aria-expanded')).toBe('false')
+
+	type(input, 'gam')
+	input.setSelectionRange(0, 0)
+	press(input, 'Delete')
+	expect(onDeleteOption).toHaveBeenCalledTimes(1)
+	input.setSelectionRange(3, 3)
+	press(input, 'Delete')
+	expect(onDeleteOption).toHaveBeenLastCalledWith('3')
+	expect(onChange).not.toHaveBeenCalled()
+})
+
+test('a long label is cut off before its delete button', () => {
+	const container = document.createElement('div')
+	container.style.width = '200px'
+	document.body.append(container)
+	dispose = render(
+		() => (
+			<Combobox
+				value=""
+				onChange={() => {}}
+				options={[{ value: 1, label: 'A very long label that does not fit into the list' }]}
+				onDeleteOption={() => {}}
+			/>
+		),
+		container,
+	)
+	press(container.querySelector('input') as HTMLInputElement, 'ArrowDown')
+	const right = (selector: string) =>
+		container.querySelector(selector)?.getBoundingClientRect().right ?? Number.NaN
+	const button = container.querySelector('.combobox-option-delete')
+	expect(right('.combobox-option-label')).toBeLessThanOrEqual(
+		button?.getBoundingClientRect().left ?? Number.NaN,
+	)
+	expect(right('.combobox-option-delete')).toBeLessThanOrEqual(right('.combobox-list'))
+})

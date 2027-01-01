@@ -72,6 +72,8 @@ export interface FilterOptions<TRow> {
 	 * Enter on handled text calls it again.
 	 */
 	onSearchCommit?: (text: string) => boolean | void
+	/** Longest name the save form accepts, in UTF-16 code units. Unlimited by default. */
+	savedFilterNameMaxLength?: number
 	/** Called after a saved filter was applied, e.g. to apply its `layout`. */
 	onSavedFilterApplied?: (savedFilter: FilterTableSavedFilter) => void
 	/** Pass `rows` through unfiltered, e.g. when the server applies the values. */
@@ -183,6 +185,8 @@ export interface FilterState<TRow> {
 		/** The name typed into the save form. */
 		name: Accessor<string>
 		setName: (name: string) => void
+		/** `savedFilterNameMaxLength`, for the name field. */
+		nameMaxLength: Accessor<number | undefined>
 		/** Opens the save form. Returns the key of the first invalid filter instead. */
 		startNaming: () => string | undefined
 		/**
@@ -782,6 +786,7 @@ export function createFilters<TRow>(options: FilterOptions<TRow>): FilterState<T
 			setNaming: saved.setNaming,
 			name: saved.name,
 			setName: saved.setName,
+			nameMaxLength: () => options.savedFilterNameMaxLength,
 			startNaming,
 			save,
 			saveChanges,

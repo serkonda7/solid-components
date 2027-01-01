@@ -60,7 +60,7 @@ export function DeleteSavedFilterDialog<TRow>(props: {
 	name: string | undefined
 	onClose: () => void
 	/** Called after deleting; move the focus, as the delete button is gone. */
-	onDeleted: () => void
+	onDeleted: (name: string) => void
 }): JSX.Element {
 	const id = createUniqueId()
 	const labels = () => props.state.labels
@@ -70,7 +70,7 @@ export function DeleteSavedFilterDialog<TRow>(props: {
 		if (name === undefined) return
 		props.onClose()
 		props.state.saved.remove(name)
-		props.onDeleted()
+		props.onDeleted(name)
 	}
 
 	return (

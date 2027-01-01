@@ -36,7 +36,8 @@ export interface FilterFormProps<TRow> {
 	onReset?: () => void
 	/**
 	 * Called after a saved filter was deleted, to move the focus off the removed
-	 * button. Defaults to focusing the submit button, in `live` mode the reset one.
+	 * button; not if it was deleted from the picker's list and others are left, as
+	 * the picker then keeps the focus. Defaults to focusing the submit button, in `live` mode the reset one.
 	 */
 	onSavedFilterDeleted?: () => void
 }
@@ -125,6 +126,21 @@ export function FilterForm<TRow>(props: FilterFormProps<TRow>): JSX.Element {
 
 	/** Name of the saved filter to delete, once confirmed. */
 	const [deleting, setDeleting] = createSignal<string>()
+	/** Whether it is deleted from the picker's list, which keeps the focus then. */
+	let deletingFromList = false
+
+	function askToDelete(name: string, fromList: boolean): void {
+		deletingFromList = fromList
+		setDeleting(name)
+	}
+
+	function onDeleted(name: string): void {
+		// With the last saved filter the picker goes too, maybe only once the host is done.
+		const pickerStays = saved.entries()?.some((entry) => entry.name !== name) === true
+		if (deletingFromList && pickerStays) document.getElementById(`${id}-saved`)?.focus()
+		else if (props.onSavedFilterDeleted) props.onSavedFilterDeleted()
+		else (applyButton ?? resetButton)?.focus()
+	}
 
 	function singleField(filter: FilterTableFilter<TRow>): JSX.Element {
 		const selected = () => {
@@ -365,6 +381,7 @@ export function FilterForm<TRow>(props: FilterFormProps<TRow>): JSX.Element {
 					aria-label={labels.saveName}
 					aria-describedby={`${id}-replaces`}
 					placeholder={labels.saveName}
+					maxLength={saved.nameMaxLength()}
 					value={saved.name()}
 					onInput={(e) => saved.setName(e.currentTarget.value)}
 				/>
@@ -450,6 +467,9 @@ export function FilterForm<TRow>(props: FilterFormProps<TRow>): JSX.Element {
 								state.draftChanged() ? saved.edited()?.name : undefined,
 							)}
 							describedBy={state.draftChanged() ? `${id}-draft-changed` : undefined}
+							// Any filter, without loading it first.
+							onDeleteOption={(name) => askToDelete(name, true)}
+							deleteOptionLabel={(name) => `${labels.deleteSavedFilter} ${name}`}
 						/>
 						<ChangedNote id={`${id}-draft-changed`} text={labels.changed} />
 						<Show when={saved.edited()}>
@@ -479,7 +499,7 @@ export function FilterForm<TRow>(props: FilterFormProps<TRow>): JSX.Element {
 											class="filter-table-button"
 											aria-label={deleteLabel()}
 											title={deleteLabel()}
-											onClick={() => setDeleting(entry().name)}
+											onClick={() => askToDelete(entry().name, false)}
 										>
 											<IconTrash size={16} aria-hidden="true" />
 										</button>
@@ -549,10 +569,7 @@ export function FilterForm<TRow>(props: FilterFormProps<TRow>): JSX.Element {
 				state={state}
 				name={deleting()}
 				onClose={() => setDeleting(undefined)}
-				onDeleted={() => {
-					if (props.onSavedFilterDeleted) props.onSavedFilterDeleted()
-					else (applyButton ?? resetButton)?.focus()
-				}}
+				onDeleted={onDeleted}
 			/>
 		</>
 	)

@@ -794,6 +794,47 @@ scroll away with the table. */
 	font-weight: 600;
 }
 
+/* The delete button sits in the option's end padding, outside the detail columns. */
+.combobox-option-deletable {
+	position: relative;
+	padding-right: 2.25rem;
+}
+
+/* Cuts long labels off before the button. */
+.combobox-option-deletable > .combobox-option-label {
+	display: block;
+}
+
+.combobox-option-delete {
+	position: absolute;
+	inset: 0 0 0 auto;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	padding: 0;
+	border: 0;
+	border-radius: 0.25rem;
+	background: none;
+	color: var(--combobox-muted, var(--text-secondary, light-dark(#616161, #9b9da5)));
+	cursor: pointer;
+}
+
+.combobox-option-delete:hover {
+	color: var(--combobox-invalid, var(--danger, light-dark(#c62828, #ff8a80)));
+}
+
+@media (pointer: coarse) {
+	.combobox-option-deletable {
+		padding-block: 0.8rem;
+		padding-right: 3rem;
+	}
+
+	.combobox-option-delete {
+		width: 2.75rem;
+	}
+}
+
 /* Pinned "Add …" entry below the options, kept in view while scrolling. */
 .combobox-option-add {
 	position: sticky;

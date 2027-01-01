@@ -1,6 +1,6 @@
 import { IconFilter } from '@tabler/icons-solidjs'
 import type { Accessor, JSX } from 'solid-js'
-import { createSignal, Show } from 'solid-js'
+import { createSignal, onMount, Show } from 'solid-js'
 import { Modal } from '../modal'
 import { cx, read } from '../utils'
 import { FilterForm } from './form'
@@ -37,6 +37,13 @@ export function FilterDialog<TRow>(props: FilterDialogProps<TRow>): JSX.Element 
 	function close(): void {
 		props.state.saved.setNaming(false)
 		setOpen(false)
+	}
+
+	/** The modal itself would focus its close button. */
+	function focusFirstField(el: HTMLDivElement): void {
+		content = el
+		// Runs after the modal's own `onMount`, which opens the dialog.
+		onMount(() => el.querySelector<HTMLInputElement>('input:enabled')?.focus())
 	}
 
 	/**
@@ -108,7 +115,7 @@ export function FilterDialog<TRow>(props: FilterDialogProps<TRow>): JSX.Element 
 				class="filter-table-dialog"
 				footer={live() ? footerButton() : undefined}
 			>
-				<div ref={content} role="presentation" onKeyDown={keepOpen}>
+				<div ref={focusFirstField} role="presentation" onKeyDown={keepOpen}>
 					<FilterForm
 						state={props.state}
 						layouts={props.layouts}
