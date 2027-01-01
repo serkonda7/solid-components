@@ -405,3 +405,39 @@ button:hover {
 	gap: 12px;
 	padding: 16px 24px;
 }
+
+.filters-demo-toolbar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	margin-bottom: 8px;
+}
+
+.filters-demo-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+	gap: 12px;
+	margin: 16px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.filters-demo-card {
+	display: grid;
+	gap: 4px;
+	padding: 12px 16px;
+	border: 1px solid #30343a;
+	border-radius: 10px;
+	background: #191b1e;
+}
+
+.filters-demo-card span {
+	color: #9b9da5;
+	font-size: 13px;
+}
+
+.overview-preview-content .filters-demo-toolbar {
+	flex-wrap: nowrap;
+	width: 340px;
+}

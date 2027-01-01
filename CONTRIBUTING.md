@@ -18,3 +18,7 @@ DataTable:
   on keyboard resize or autofit, and when applying a layout. Reset emits `{}`.
 
 FilterTable: both tab panels stay mounted to keep table state.
+
+Filters: `createFilters` (`src/filters/state.ts`) holds all state; the components
+and `FilterTable` only render it. Their CSS must not depend on a `.filter-table`
+ancestor.

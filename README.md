@@ -38,6 +38,7 @@ export default defineConfig({ plugins: [tablerIcons(), solid()] })
 These components are available:
 - `DataTable` - generic table with optional sorting, actions, loading and empty states, column customizer, resizable columns, sticky header and actions, and server-side pagination.
 - `FilterTable` - `DataTable` with filtering: quick search, a grouped filter form, and removable filter pills.
+- `createFilters` with `FilterDialog`, `FilterForm`, `FilterSearch`, `FilterPills` and `SavedFilterPicker` - the same filtering around any list, without a table.
 - `Combobox` - searchable, accessible dropdown with keyboard navigation, option icons and previews, detail columns, and an optional "Add …" entry.
 - `MultiCombobox` - searchable multi-select with removable chips and optional drag reordering.
 - `DropdownMenu` - button that opens a menu of actions, with keyboard navigation, icons, headings and separators.

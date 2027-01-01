@@ -188,6 +188,10 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
   `undefined` while inactive; `values` are all of the form's, to check filters together.
   Errors wait for the first attempt, then follow the edits. Pills, the quick search,
   `filterValues` and picking a saved filter in the Results tab are not checked.
+- `disabled(values)` disables the field; it is then neither validated, applied nor saved.
+- `clearKeys`: keys of filters cleared together with this one, e.g. a radius with its place.
+- `formatPill(value, values)` returns the whole text of an applied item's pill; `null`
+  shows none. A filter without a pill isn't counted.
 
 ### Quick search
 - Matches rows whose `getSearchText(row)` (default: column values) contains every
@@ -199,6 +203,9 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 - Tab in it jumps to the first focusable element in the rows, skipping the
   toolbar and header controls (Shift+Tab reaches them); with `manualFiltering`
   it waits for the rows of a search still loading.
+- `onSearchCommit(text)`: return `true` to handle the text yourself (e.g. open a
+  record by its number); it stays in the box and isn't applied as `q`. Enter calls
+  it again.
 
 ### State
 - `FilterTableValues`: `{ [filterKey]: string | string[], q }`, the quick search
@@ -216,7 +223,12 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 
 ### Saved filters
 - `savedFilters` (`{ name, values, layout? }[]`, even `[]`) + `onSavedFiltersChange`.
-  Saving replaces a same-named entry in place; persisting is up to you.
+  Saving replaces a same-named entry in place; persisting is up to you. Return a
+  promise to save asynchronously; saving and confirming a deletion are disabled while it is
+  pending. Returning `false`, or a promise that resolves to it or rejects, keeps the
+  name form open; report the error yourself.
+- `normalizeSaved(values)` is applied to stored values before they are compared,
+  loaded or applied, e.g. to migrate old keys.
 - Results tab: a picker applies a saved filter. Changing the applied values keeps it
   selected, marked `changedLabel`; picking it again restores it.
 - Filters tab: a picker loads a saved filter into the form without applying it (the
@@ -225,21 +237,84 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
   name is taken: saving then replaces that filter, e.g. to change its layout.
 - The trash button deletes the loaded filter and keeps its values in the form. It
   asks first, so don't confirm again in `onSavedFiltersChange`.
-- The quick search is saved along with the filters. Clearing or resetting the filters
+- The quick search is saved along with the filters, or alone. Clearing or resetting the filters
   also clears the search if the applied saved filter has one.
 - With `savedLayouts`, saving also picks a layout by name, applied with the filter
   (unknown names ignored).
 
 ### Texts
-`quickSearchLabel`, `resultsLabel`, `filtersLabel`, `applyLabel`, `resetLabel`,
-`clearAllLabel`, `anyLabel`, `yesLabel`, `noLabel`, `fromLabel`, `toLabel`,
-`savedFiltersLabel`, `saveLabel`, `saveChangesLabel`, `saveNewLabel`, `changedLabel`,
-`saveNameLabel`, `replaceSavedFilterHint`, `cancelLabel`, `clearSavedFilterLabel`,
-`deleteSavedFilterLabel`, `deleteSavedFilterQuestion(name)`, `deleteLabel`,
- `saveLayoutChoiceLabel`, `noLayoutLabel`, `removeLabel`,
-`isLabel`, `isNotLabel`, `noneLabel`, `customLabel`, `conditionLabel`.
-Unset fields stay blank unless the filter has a `placeholder`; `anyLabel` (`Any`)
-only names the clearing entry of boolean and single-choice lists.
+Pass `labels` (`FilterLabels`, all optional, English defaults, reactive):
+`quickSearch`, `quickSearchShortcut`, `results`, `filters`, `apply` (`Search`), `reset`,
+`clearAll`, `any`, `yes`, `no`, `from`, `to`, `savedFilters`, `save`, `saveChanges`,
+`saveNew`, `changed`, `saveName`, `replaceSavedFilterHint`, `saveLayoutChoice`,
+`noLayout`, `cancel`, `clearSavedFilter`, `deleteSavedFilter`,
+`deleteSavedFilterQuestion(name)`, `delete`, `remove`, `is`, `isNot`, `condition`,
+`none`, `custom` (`Custom range`), `removeFilter`, `appliedFilters`,
+`showResults(count)`, `close`.
+
+The flat props (`quickSearchLabel`, `resultsLabel`, … `deleteLabel`, plus
+`replaceSavedFilterHint` and `deleteSavedFilterQuestion`) are deprecated; they still
+win over `labels`.
+
+Unset fields stay blank unless the filter has a `placeholder`; `any` (`Any`) only
+names the clearing entry of boolean and single-choice lists.
+
+## Filters without a table
+
+The state and parts behind `FilterTable`, for lists, cards or maps. Filters, values,
+texts and saved filters work as above.
+
+```tsx
+const state = createFilters<Place>({ filters, rows: places, mode: 'live' })
+
+<FilterSearch state={state} />
+<SavedFilterPicker state={state} />
+<FilterDialog state={state} resultCount={() => state.filteredRows().length} />
+<FilterPills state={state} />
+<For each={state.filteredRows()}>{(place) => <PlaceCard place={place} />}</For>
+```
+
+### `createFilters(options)`
+Call it inside a component or root. Options are read like props, so getters keep them
+reactive (don't spread them). `FilterTable`'s props under these names:
+`filters`, `rows`, `manualFiltering`, `getSearchText` (default: all row values),
+`labels`, `savedFilters`, `onSavedFiltersChange`, `normalizeSaved`, `onSearchCommit`.
+Renamed:
+
+| option | `FilterTable` prop |
+| --- | --- |
+| `values`, `defaultValues`, `onValuesChange` | `filterValues`, `defaultFilterValues`, `onFilterValuesChange` |
+| `storageKey`, `restore` | `filterStorageKey`, `restoreFilters` |
+| `searchDebounce` | `quickSearchDebounce` |
+
+Also `onSavedFilterApplied(savedFilter)`, e.g. to apply its `layout`, and `mode`:
+
+- `submit` (default): the form applies on its button or Enter.
+- `live`: edits apply at once, text and range inputs on change or Enter. An invalid
+  field keeps its applied value and shows its error. Loading a saved filter in the
+  form applies it. The form has no apply button.
+
+The returned `FilterState` has `values`, `setValues`, `setValue`, `filteredRows`,
+`count`, `pills`, `search` and `saved`, to build your own parts.
+
+### Components
+All take `state`.
+
+- `FilterSearch`: the quick search. `shortcut` (`/`, `false` disables), `ref`,
+  `onInput(text)`, `onTab(event)`.
+- `SavedFilterPicker`: applies and clears saved filters; renders nothing without any.
+- `FilterPills`: removable pills and "Clear all"; renders nothing without any.
+- `FilterForm`: the grouped form with saving, loading and deleting saved filters.
+  `layouts` (names offered when saving), `onApply`, `onReset`,
+  `onSavedFilterDeleted` (move the focus; default: the apply button, in `live` mode
+  the reset button).
+- `FilterDialog`: a button with the applied count, opening `FilterForm` in a `Modal`.
+  - `submit`: applying or "Reset" closes it.
+  - `live`: a footer button closes it, reading `showResults(count)` with
+    `resultCount` (number or accessor), else `close`;
+    it stays open while a field is invalid. Escape applies what was typed.
+  - `layouts`, `class` (the button), `iconOnlyOnNarrow` (hides its label up to
+    640px; the accessible name stays). `--filter-table-dialog-width` (`44rem`).
 
 ## Combobox
 
@@ -532,8 +607,9 @@ app) and chain to `--primary`, `--border`, `--surface`, `--surface-hover`,
 - `--data-table-*`: `border`, `bg`, `header-bg`, `row-hover-bg`, `skeleton-bg`,
   `max-height`, `column-line`, `group-bg`, `customizer-bg`, `customizer-hover-bg`,
   `panel-bg`
-- `--filter-table-*`: `border`, `bg`, `muted`, `accent`, `danger`, `pill-bg`,
-  `label-width` (`9rem`), `label-gap` (`1rem`)
+- `--filter-table-*` (also the parts used without a table): `border`, `bg`, `muted`,
+  `accent`, `danger`, `pill-bg`, `label-width` (`9rem`), `label-gap` (`1rem`),
+  `dialog-width` (`44rem`)
 - `--combobox-*`: `border`, `bg`, `panel-bg`, `hover-bg`, `muted`, `accent`, `chip-bg`,
   `invalid`
 - `--dropdown-menu-*`: `border`, `bg`, `hover-bg`, `muted`, `danger`

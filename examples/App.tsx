@@ -8,6 +8,7 @@ import { ComboboxExample } from './pages/combobox'
 import { DataTableExample } from './pages/data-table'
 import { DropdownMenuExample } from './pages/dropdown-menu'
 import { FilterTableExample } from './pages/filter-table'
+import { FiltersExample } from './pages/filters'
 import { ModalExample } from './pages/modal'
 import { NavSidebarExample } from './pages/nav-sidebar'
 import { Overview } from './pages/overview'
@@ -31,6 +32,12 @@ const examples = [
 		label: 'FilterTable',
 		description: 'DataTable with quick search, a filter form and saved filters.',
 		component: FilterTableExample,
+	},
+	{
+		id: 'filters',
+		label: 'Filters',
+		description: 'The filter parts around a list, with a filter dialog.',
+		component: FiltersExample,
 	},
 	{
 		id: 'combobox',

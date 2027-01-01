@@ -49,6 +49,20 @@ export {
 	parseFilterTableSelect,
 	resolveFilterTableDate,
 } from './filter-table'
+export { FilterDialog, type FilterDialogProps } from './filters/dialog'
+export { FilterForm, type FilterFormProps } from './filters/form'
+export type { FilterLabels, ResolvedFilterLabels } from './filters/labels'
+export { FilterPills, type FilterPillsProps } from './filters/pills'
+export { SavedFilterPicker, type SavedFilterPickerProps } from './filters/saved'
+export { FilterSearch, type FilterSearchProps } from './filters/search'
+export {
+	createFilters,
+	type FilterGroup,
+	type FilterMode,
+	type FilterOptions,
+	type FilterPill,
+	type FilterState,
+} from './filters/state'
 export { Modal, type ModalProps } from './modal'
 export {
 	NavSidebar,

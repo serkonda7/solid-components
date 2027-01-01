@@ -13,8 +13,12 @@ import { For, type JSX } from 'solid-js'
 import {
 	ColorInput,
 	Combobox,
+	createFilters,
 	DataTable,
 	type DataTableColumn,
+	FilterDialog,
+	FilterPills,
+	FilterSearch,
 	FilterTable,
 	NavSidebar,
 	type NavSidebarGroup,
@@ -78,6 +82,23 @@ function DropdownMenuPreview() {
 	)
 }
 
+function FiltersPreview() {
+	const state = createFilters<Product>({
+		filters: [{ key: 'category', label: 'Category', type: 'select' }],
+		rows: products,
+		defaultValues: { category: [products[0].category] },
+	})
+	return (
+		<>
+			<div class="filters-demo-toolbar">
+				<FilterSearch state={state} shortcut={false} />
+				<FilterDialog state={state} />
+			</div>
+			<FilterPills state={state} />
+		</>
+	)
+}
+
 const previews: Record<string, () => JSX.Element> = {
 	'data-table': () => (
 		<DataTable
@@ -96,6 +117,7 @@ const previews: Record<string, () => JSX.Element> = {
 			getCell={deviceCell}
 		/>
 	),
+	filters: FiltersPreview,
 	combobox: () => <Combobox value="1" onChange={() => {}} options={productOptions} />,
 	'dropdown-menu': DropdownMenuPreview,
 	modal: ModalPreview,

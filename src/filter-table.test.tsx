@@ -1232,3 +1232,33 @@ test('validate blocks saving', () => {
 		{ name: 'Other', values: { category: 'Audio', radius: '7' } },
 	])
 })
+
+test('passes onSearchCommit, normalizeSaved, and formatPill through', () => {
+	const onSearchCommit = vi.fn(() => true)
+	const container = document.createElement('div')
+	document.body.append(container)
+	dispose = render(
+		() => (
+			<FilterTable
+				rows={rows}
+				columns={columns}
+				filters={[{ key: 'name', label: 'Name', type: 'text', formatPill: () => null }]}
+				getRowId={(row) => row.id}
+				defaultFilterValues={{ name: 'lamp' }}
+				savedFilters={[{ name: 'Lamps', values: { name: 'lamp', gone: 'x' } }]}
+				normalizeSaved={({ gone: _, ...values }) => values}
+				onSearchCommit={onSearchCommit}
+			/>
+		),
+		container,
+	)
+	expect(container.querySelector('.filter-table-pills')).toBeNull()
+	expect(tab(container, 'Filters').textContent).toBe('Filters')
+	const picker = container.querySelector<HTMLInputElement>('input[aria-label="Saved filters"]')
+	expect(picker?.value).toBe('Lamps')
+	const search = container.querySelector<HTMLInputElement>('input[type="search"]')
+	if (!search) throw new Error('No quick search')
+	type(search, 'zzz')
+	expect(onSearchCommit).toHaveBeenLastCalledWith('zzz')
+	expect(names(container)).toEqual(['Lamp'])
+})
