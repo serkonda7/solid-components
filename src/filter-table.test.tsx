@@ -1106,3 +1106,129 @@ test('the filter form fits a narrow screen', async () => {
 	)
 	expect(overflowing.map((element) => element.className)).toEqual([])
 })
+
+function mountNearby(extra: Partial<FilterTableProps<Row>> = {}): HTMLElement {
+	const container = document.createElement('div')
+	document.body.append(container)
+	dispose = render(
+		() => (
+			<FilterTable
+				rows={rows}
+				columns={columns}
+				filters={[
+					{ key: 'category', label: 'Category', type: 'select', multiple: false },
+					{
+						key: 'radius',
+						label: 'Radius',
+						type: 'text',
+						inputMode: 'decimal',
+						match: () => true,
+						validate: (value, values) => {
+							if (value === undefined) return undefined
+							if (Number.isNaN(Number(value))) return 'Enter a number.'
+							return values.category ? undefined : 'Pick a category.'
+						},
+					},
+				]}
+				getRowId={(row) => row.id}
+				{...extra}
+			/>
+		),
+		container,
+	)
+	tab(container, 'Filters').click()
+	return container
+}
+
+function button(container: HTMLElement, label: string): HTMLButtonElement {
+	const found = [...container.querySelectorAll('button')].find(
+		(b) => b.textContent?.trim() === label,
+	)
+	if (!found) throw new Error(`No button ${label}`)
+	return found
+}
+
+test('a single-choice select holds one string and replaces it', () => {
+	const onChange = vi.fn()
+	const container = mountNearby({ onFilterValuesChange: onChange })
+	expect(container.querySelector('.filter-table-operator')).toBeNull()
+
+	pick(input(container, 'Category'), 'Audio')
+	pick(input(container, 'Category'), 'Lighting')
+	button(container, 'Search').click()
+	expect(onChange).toHaveBeenLastCalledWith({ category: 'Lighting' })
+	expect(names(container)).toEqual(['Lamp', 'Spotlight'])
+
+	const pill = container.querySelector<HTMLButtonElement>('.filter-table-pill')
+	expect(pill?.textContent).toBe('Category: Lighting')
+	pill?.click()
+	expect(onChange).toHaveBeenLastCalledWith({})
+})
+
+test('validate blocks applying and shows the error at the field', () => {
+	const onChange = vi.fn()
+	const container = mountNearby({ onFilterValuesChange: onChange })
+	const radius = input(container, 'Radius')
+	expect(radius.inputMode).toBe('decimal')
+	const error = () => container.querySelector('.filter-table-error')
+
+	type(radius, 'far')
+	expect(error()).toBeNull()
+	button(container, 'Search').click()
+	expect(onChange).not.toHaveBeenCalled()
+	expect(tab(container, 'Filters').getAttribute('aria-selected')).toBe('true')
+	expect(error()?.textContent).toBe('Enter a number.')
+	expect(radius.value).toBe('far')
+	expect(radius.getAttribute('aria-invalid')).toBe('true')
+	expect(radius.getAttribute('aria-describedby')).toBe(error()?.id)
+	expect(document.activeElement).toBe(radius)
+
+	// Follows the edits, and sees the other filters.
+	type(radius, '5')
+	expect(error()?.textContent).toBe('Pick a category.')
+	pick(input(container, 'Category'), 'Audio')
+	expect(error()).toBeNull()
+	expect(radius.hasAttribute('aria-invalid')).toBe(false)
+	button(container, 'Search').click()
+	expect(onChange).toHaveBeenLastCalledWith({ category: 'Audio', radius: '5' })
+
+	// Reopening the form starts without errors.
+	tab(container, 'Filters').click()
+	type(input(container, 'Radius'), 'far')
+	button(container, 'Search').click()
+	expect(error()).not.toBeNull()
+	tab(container, 'Results').click()
+	tab(container, 'Filters').click()
+	expect(error()).toBeNull()
+})
+
+test('validate blocks saving', () => {
+	const onSave = vi.fn()
+	const container = mountNearby({
+		savedFilters: [{ name: 'Near', values: { category: 'Audio', radius: '5' } }],
+		onSavedFiltersChange: onSave,
+	})
+	const error = () => container.querySelector('.filter-table-error')
+	pick(input(container, 'Saved filters'), 'Near')
+	type(input(container, 'Radius'), 'far')
+	button(container, 'Save changes').click()
+	expect(error()).not.toBeNull()
+	button(container, 'Save as new').click()
+	expect(container.querySelector('.filter-table-save')).toBeNull()
+
+	// The form can still change while the name is typed.
+	type(input(container, 'Radius'), '6')
+	button(container, 'Save as new').click()
+	const name = container.querySelector<HTMLInputElement>('.filter-table-save input')
+	if (!name) throw new Error('No name field')
+	type(name, 'Other')
+	type(input(container, 'Radius'), 'far')
+	button(container, 'Save').click()
+	expect(onSave).not.toHaveBeenCalled()
+	type(input(container, 'Radius'), '7')
+	button(container, 'Save').click()
+	expect(onSave).toHaveBeenLastCalledWith([
+		{ name: 'Near', values: { category: 'Audio', radius: '5' } },
+		{ name: 'Other', values: { category: 'Audio', radius: '7' } },
+	])
+})

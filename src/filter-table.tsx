@@ -33,7 +33,7 @@ export type FilterTableFilterType = 'text' | 'select' | 'boolean' | 'number-rang
 
 /**
  * A filter's value: text for `text`/`boolean` (`'true'`/`'false'`), a list for
- * `select`, and `min..max` for ranges, with either bound left empty (`10..`, `..20`).
+ * `select` (text with `multiple: false`), and `min..max` for ranges, with either bound left empty (`10..`, `..20`).
  * Date bounds are `YYYY-MM-DD`, `today`, or an offset from today (`-7d`, `+2w`,
  * `-3m`, `+1y`). Read ranges with `parseFilterTableRange` and resolve date bounds
  * with `resolveFilterTableDate`. `select` values prefixed with `!` exclude
@@ -76,6 +76,22 @@ export interface FilterTableFilter<TRow> {
 	formatValue?: (value: string) => string
 	/** `select` only: set `false` to hide the form's "is"/"is not" picker. */
 	exclude?: boolean
+	/**
+	 * `select` only: set `false` to allow a single choice. Its value is a string, and
+	 * the form has no "is"/"is not" picker.
+	 */
+	multiple?: boolean
+	/** `text` only: the on-screen keyboard to show, e.g. `'decimal'`. */
+	inputMode?: JSX.HTMLAttributes<HTMLInputElement>['inputmode']
+	/**
+	 * Checks the form before it is applied or saved. Return an error to show below
+	 * the field, which blocks both. `value` is `undefined` while the filter is
+	 * inactive; `values` are all values of the form, to check filters together.
+	 */
+	validate?: (
+		value: FilterTableValue | undefined,
+		values: FilterTableValues,
+	) => string | undefined
 	/**
 	 * `select`/`boolean`: adds a "None" choice matching rows without a value
 	 * (`null`, `undefined`, blank text, or an empty array). With "is not", a
@@ -742,6 +758,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	const [saveLayoutName, setSaveLayoutName] = createSignal('')
 
 	function startSaving(): void {
+		if (!checkDraft()) return
 		saved.startNaming('')
 		setSaveLayoutName(findLayout(editedEntry()?.layout)?.name ?? '')
 	}
@@ -749,7 +766,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	/** Stores the form's values in the loaded saved filter, keeping its layout. */
 	function saveChanges(): void {
 		const entry = editedEntry()
-		if (!entry) return
+		if (!entry || !checkDraft()) return
 		saved.setNaming(false)
 		saved.put({ ...entry, values: normalize(draft()) })
 		// The pressed button is gone.
@@ -758,6 +775,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 
 	function save(event: SubmitEvent): void {
 		event.preventDefault()
+		if (!checkDraft()) return
 		const layout = findLayout(saveLayoutName() || undefined)?.name
 		const savedValues = normalize(draft())
 		const create = (name: string): FilterTableSavedFilter =>
@@ -781,7 +799,32 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	let saveButton: HTMLButtonElement | undefined
 	const draftHasFilters = () => local.filters.some((filter) => isActive(draft()[filter.key]))
 
+	// Errors show from the first attempt to use the draft and then follow its edits.
+	const [checked, setChecked] = createSignal(false)
+	const errors = createMemo(() => {
+		const found = new Map<string, string>()
+		if (!checked()) return found
+		const current = normalize(draft())
+		for (const filter of local.filters) {
+			const error = filter.validate?.(current[filter.key], current)
+			if (error) found.set(filter.key, error)
+		}
+		return found
+	})
+
+	/** Whether the draft is valid; otherwise shows its errors and focuses the first. */
+	function checkDraft(): boolean {
+		setChecked(true)
+		const first = groups()
+			.flatMap((group) => group.filters)
+			.find((filter) => errors().has(filter.key))
+		if (!first) return true
+		document.getElementById(fieldId(first.key))?.focus()
+		return false
+	}
+
 	function resetDraft(): void {
+		setChecked(false)
 		setDraft(values())
 		setEditedName(origin()?.name ?? '')
 	}
@@ -793,6 +836,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 		if (!entry) return
 		// An open save form is prefilled for the previous entry.
 		saved.setNaming(false)
+		setChecked(false)
 		setDraft(normalize(entry.values))
 		setEditedName(name)
 	}
@@ -842,6 +886,9 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	const tabId = (name: Tab) => `${id}-tab-${name}`
 	const panelId = (name: Tab) => `${id}-panel-${name}`
 	const fieldId = (key: string) => `${id}-filter-${key}`
+	const errorId = (key: string) => `${fieldId(key)}-error`
+	const isInvalid = (key: string) => errors().has(key)
+	const describedBy = (key: string) => (isInvalid(key) ? errorId(key) : undefined)
 
 	function showTab(name: Tab): void {
 		// Reopening the form resets the draft, so an open save form does not carry over.
@@ -869,6 +916,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 
 	function apply(event: SubmitEvent): void {
 		event.preventDefault()
+		if (!checkDraft()) return
 		const next = normalize(draft())
 		const entry = editedEntry()
 		// An unedited saved filter applies as from the picker, with its layout.
@@ -884,6 +932,25 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 	function reset(): void {
 		clearFilters()
 		showTab('results')
+	}
+
+	function singleField(filter: FilterTableFilter<TRow>): JSX.Element {
+		const selected = () => {
+			const value = draftValue(filter.key)
+			return asText(Array.isArray(value) ? value[0] : value)
+		}
+		return (
+			<Combobox
+				id={fieldId(filter.key)}
+				value={selected()}
+				onChange={(value) => setDraftValue(filter.key, value)}
+				emptyLabel={anyLabel()}
+				placeholder={filter.placeholder ?? ''}
+				options={options(filter)}
+				invalid={isInvalid(filter.key)}
+				describedBy={describedBy(filter.key)}
+			/>
+		)
 	}
 
 	function multiField(filter: FilterTableFilter<TRow>): JSX.Element {
@@ -913,6 +980,8 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 				onChange={(values) => store(values, excluding())}
 				options={options(filter)}
 				placeholder={filter.placeholder}
+				invalid={isInvalid(filter.key)}
+				describedBy={describedBy(filter.key)}
 				removeLabel={(label) => `${local.removeLabel ?? 'Remove'} ${label}`}
 			/>
 		)
@@ -993,6 +1062,8 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 					type={type}
 					step="any"
 					max={shown(max()) || undefined}
+					aria-invalid={isInvalid(filter.key) || undefined}
+					aria-describedby={describedBy(filter.key)}
 					aria-label={`${filter.label} ${fromLabel()}`}
 					title={fromLabel()}
 					placeholder={fromLabel()}
@@ -1010,6 +1081,8 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 					type={type}
 					step="any"
 					min={shown(min()) || undefined}
+					aria-invalid={isInvalid(filter.key) || undefined}
+					aria-describedby={describedBy(filter.key)}
 					aria-label={`${filter.label} ${toLabel()}`}
 					title={toLabel()}
 					placeholder={toLabel()}
@@ -1033,6 +1106,9 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 					id={fieldId(filter.key)}
 					class="filter-table-input"
 					type="text"
+					inputmode={filter.inputMode}
+					aria-invalid={isInvalid(filter.key) || undefined}
+					aria-describedby={describedBy(filter.key)}
 					placeholder={filter.placeholder}
 					value={asText(draftValue(filter.key))}
 					onInput={(e) => setDraftValue(filter.key, e.currentTarget.value)}
@@ -1047,6 +1123,8 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 					onChange={(value) => setDraftValue(filter.key, value)}
 					emptyLabel={anyLabel()}
 					placeholder={filter.placeholder ?? ''}
+					invalid={isInvalid(filter.key)}
+					describedBy={describedBy(filter.key)}
 					options={[
 						{ value: 'true', label: yesLabel() },
 						{ value: 'false', label: noLabel() },
@@ -1057,7 +1135,7 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 				/>
 			)
 		}
-		return multiField(filter)
+		return filter.multiple === false ? singleField(filter) : multiField(filter)
 	}
 
 	let searchBox: HTMLInputElement | undefined
@@ -1328,7 +1406,16 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 				<label class="filter-table-label" for={fieldId(filter.key)}>
 					{filter.label}
 				</label>
-				{field(filter)}
+				<div class="filter-table-control">
+					{field(filter)}
+					<Show when={errors().get(filter.key)}>
+						{(error) => (
+							<p id={errorId(filter.key)} class="filter-table-error">
+								{error()}
+							</p>
+						)}
+					</Show>
+				</div>
 			</div>
 		)
 	}

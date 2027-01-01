@@ -164,6 +164,9 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 - `text`: case-insensitive substring.
 - `select`: a `MultiCombobox`; matches any picked value; row values may be arrays;
   `options` default to distinct row values.
+  `multiple: false` allows a single choice: a `Combobox` without is/is-not picker,
+  whose value is a string.
+- `text` takes an `inputMode` for on-screen keyboards, e.g. `'decimal'`.
 - `boolean`: against `Boolean(value)`.
 - `number-range` / `date-range`: string `min..max`, either bound optional (`10..`,
   `..20`), inclusive. `parseFilterTableRange(value)` → `{ min, max }`.
@@ -180,6 +183,11 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 - `empty: true` adds a "None" choice to `select`/`boolean`: `FILTER_TABLE_EMPTY`
   matches rows without a value (`null`, `undefined`, blank, `[]`), `!` + it rows
   with one. All types honor it via `filterValues`; custom `match` gets it as is.
+- `validate(value, values)` returns an error or `undefined`. Applying and saving the
+  form check every filter: errors show below their fields and block both. `value` is
+  `undefined` while inactive; `values` are all of the form's, to check filters together.
+  Errors wait for the first attempt, then follow the edits. Pills, the quick search,
+  `filterValues` and picking a saved filter in the Results tab are not checked.
 
 ### Quick search
 - Matches rows whose `getSearchText(row)` (default: column values) contains every
@@ -231,7 +239,7 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
  `saveLayoutChoiceLabel`, `noLayoutLabel`, `removeLabel`,
 `isLabel`, `isNotLabel`, `noneLabel`, `customLabel`, `conditionLabel`.
 Unset fields stay blank unless the filter has a `placeholder`; `anyLabel` (`Any`)
-only names the boolean list's clearing entry.
+only names the clearing entry of boolean and single-choice lists.
 
 ## Combobox
 

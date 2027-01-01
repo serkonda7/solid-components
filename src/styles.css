@@ -1168,6 +1168,21 @@ scroll away with the table. */
 	padding-top: calc(0.375rem + 1px);
 }
 
+.filter-table-control {
+	min-width: 0;
+}
+
+.filter-table-input[aria-invalid='true'] {
+	border-color: var(--filter-table-danger, var(--danger, light-dark(#c62828, #ff8a80)));
+}
+
+.filter-table-error {
+	margin: 0.25rem 0 0;
+	color: var(--filter-table-danger, var(--danger, light-dark(#c62828, #ff8a80)));
+	font-size: 0.875em;
+	overflow-wrap: anywhere;
+}
+
 .filter-table-form-actions {
 	display: flex;
 	flex-wrap: wrap;
