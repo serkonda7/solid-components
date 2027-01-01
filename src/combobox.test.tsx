@@ -388,6 +388,17 @@ test('free text keeps typed text and offers suggestions', () => {
 	expect(input.value).toBe('Gamma')
 })
 
+test('reopening free text highlights the suggestion it matches', () => {
+	const { input, value } = mountFreeText()
+	type(input, 'Gamma')
+	press(input, 'Escape')
+	input.click()
+	const active = input.getAttribute('aria-activedescendant')
+	expect(active && document.getElementById(active)?.textContent).toBe('Gamma')
+	press(input, 'Enter')
+	expect(value()).toBe('Gamma')
+})
+
 test('the open list escapes a clipping ancestor and flips above without room below', () => {
 	const box = document.createElement('div')
 	box.style.cssText = 'position: absolute; left: 0; width: 200px; height: 40px; overflow: auto'
@@ -692,4 +703,24 @@ test('MultiCombobox keeps the chips of earlier searches and starts a new one aft
 	expect(s.values()).toEqual(['1', '2'])
 	const chips = [...s.container.querySelectorAll('.combobox-chip')].map((c) => c.textContent)
 	expect(chips).toEqual(['AlphaFirst', 'BetaSecond'])
+})
+
+test('reopening with a value the options lack keeps it on Tab and Enter', () => {
+	const s = mountSearch({
+		emptyLabel: 'None',
+		minSearchLength: 0,
+		selectedOptions: [{ value: 9, label: 'Stored' }],
+	})
+	for (const key of ['Tab', 'Enter']) {
+		s.setValue('9')
+		s.input.click()
+		press(s.input, key)
+		expect(s.value()).toBe('9')
+		expect(s.input.getAttribute('aria-expanded')).toBe('false')
+	}
+	// Clearing stays possible, but only on purpose.
+	s.input.click()
+	press(s.input, 'ArrowDown')
+	press(s.input, 'Enter')
+	expect(s.value()).toBe('')
 })

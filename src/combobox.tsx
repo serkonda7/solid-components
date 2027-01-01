@@ -516,11 +516,10 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 	// Every opening starts with an empty search.
 	createEffect(on(open, (isOpen) => !isOpen && search(''), { defer: true }))
 
-	/** The entry highlighted before any arrowing. */
+	/** The entry highlighted before any arrowing; none if the list lacks the selected one. */
 	function initialActive(): number {
-		const index =
-			searchText() === '' ? filtered().findIndex((o) => String(o.value) === props.value) : -1
-		return freeText || index >= 0 ? index : nearestPickable(0)
+		if (searchText() !== '' || props.value === '') return freeText ? -1 : nearestPickable(0)
+		return filtered().findIndex((o) => String(o.value) === props.value)
 	}
 	// Results replace the whole list, so the highlight starts over.
 	createEffect(
@@ -657,7 +656,8 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 			setActive(nearestPickable(e.key === 'Home' ? 0 : count() - 1))
 		} else if (e.key === 'Enter') {
 			if (active() < 0) {
-				// Free text without a highlight: keep the text, let the form submit.
+				// Keep the value; free text lets the form submit.
+				if (!freeText) e.preventDefault()
 				setOpen(false)
 				return
 			}
@@ -826,7 +826,7 @@ function ComboboxCore(props: ComboboxCoreProps): JSX.Element {
 					setQuery(text)
 					chosen = text.trim() !== ''
 					if (freeText) setTyped(true)
-					setActive(freeText ? -1 : nearestPickable(0))
+					setActive(freeText ? -1 : initialActive())
 				})
 				if (freeText) props.onChange?.(text)
 				search(text.trim())
