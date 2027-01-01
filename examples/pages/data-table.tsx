@@ -1,4 +1,4 @@
-import { createEffect, createSignal } from 'solid-js'
+import { createEffect, createSignal, Show } from 'solid-js'
 import {
 	DataTable,
 	type DataTableColumn,
@@ -130,6 +130,7 @@ function ServerSideTable() {
 export function DataTableExample() {
 	const [loading, setLoading] = createSignal(false)
 	const [empty, setEmpty] = createSignal(false)
+	const rows = () => (empty() || loading() ? [] : products)
 
 	return (
 		<>
@@ -145,16 +146,20 @@ export function DataTableExample() {
 				</button>
 			</div>
 
-			<section class="table-card">
-				<header class="table-header">
-					<div>
-						<h2>Products</h2>
-						<p>Manage your inventory and availability.</p>
-					</div>
-					<span class="count">{products.length} items</span>
-				</header>
+			<section class="table-card table-card-titled">
 				<DataTable
-					rows={() => (empty() || loading() ? [] : products)}
+					rows={rows}
+					toolbar={
+						<header class="table-header">
+							<h2>
+								Products
+								<Show when={!loading()}>
+									<span class="count">{rows().length} items</span>
+								</Show>
+							</h2>
+							<p>Manage your inventory and availability.</p>
+						</header>
+					}
 					columns={columns}
 					getRowId={(product) => product.id}
 					defaultSort={{ key: 'name', direction: 'asc' }}

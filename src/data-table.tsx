@@ -1153,7 +1153,10 @@ export function DataTable<TRow>(props: DataTableProps<TRow>): JSX.Element {
 					aria-controls={panelId}
 					onClick={() => setPopup(customizerOpen() ? undefined : 'columns')}
 				>
-					<span aria-hidden="true">⚙</span> {props.columnCustomizerLabel ?? 'Columns'}
+					<span aria-hidden="true">⚙</span>{' '}
+					<span class="data-table-customizer-label">
+						{props.columnCustomizerLabel ?? 'Columns'}
+					</span>
 				</button>
 				<Show when={hasLayouts()}>{layoutTriggerButton()}</Show>
 				<Show when={customizerOpen()}>{customizerPanel()}</Show>

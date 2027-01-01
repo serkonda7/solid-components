@@ -236,7 +236,8 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
   until something changed) stores the form's values in the loaded filter and keeps its
   layout; "Save as new" below the form asks for a name. A hint shows when the
   name is taken: saving then replaces that filter, e.g. to change its layout.
-- Up to 640px wide, the form's reset button shows only its icon.
+- Up to 640px wide, the form's reset button shows only its icon. So does the "Columns"
+  button, which shares one row with the quick search and the saved filter picker.
 - The trash button deletes the loaded filter and keeps its values in the form. Each
   entry of the picker's list has one too (or the Delete key), which deletes it without
   loading it. Both ask first, so don't confirm again in `onSavedFiltersChange`.

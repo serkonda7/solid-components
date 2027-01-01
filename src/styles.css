@@ -1297,6 +1297,36 @@ components work without that wrapper, so no selector here depends on it. */
 		display: none;
 	}
 
+	/* The quick search, the saved filter picker and the column button share one
+	row; pills wrap below. */
+	.filter-table-toolbar > .filter-table-search,
+	.filter-table-toolbar > .filter-table-saved {
+		flex: 1 1 0;
+		width: auto;
+		min-width: 0;
+	}
+
+	.filter-table-toolbar > .filter-table-pills {
+		flex-basis: 100%;
+	}
+
+	.filter-table-toolbar .filter-table-input {
+		text-overflow: ellipsis;
+	}
+
+	.filter-table-toolbar .filter-table-search-shortcut {
+		display: none;
+	}
+
+	/* Only the icon shows; the label still names the button. */
+	.filter-table .data-table-customizer-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
 	/* The mark of a changed filter shrinks to a dot, leaving room for the name. */
 	.filter-table-saved .combobox-value > .combobox-detail,
 	.filter-table-saved-field .combobox-value > .combobox-detail {

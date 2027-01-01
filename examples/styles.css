@@ -62,36 +62,42 @@ button:hover {
 	overflow: visible;
 }
 
-.table-header {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 16px;
-	padding: 20px 24px;
-	border-bottom: 1px solid #30343a;
+/* The column menu extends past a short table, so the card must not clip it;
+ * the scroll area rounds the bottom corners instead. */
+.table-card.table-card-titled {
+	overflow: visible;
+}
+
+.table-card-titled .data-table-scroll:last-child {
+	border-radius: 0 0 9px 9px;
 }
 
 .table-header h2 {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 10px;
 	margin: 0;
-	font-size: 20px;
+	font-size: 18px;
 }
+
 .table-header p {
-	margin: 5px 0 0;
+	margin: 4px 0 0;
 	font-size: 13px;
 }
+
 .count {
-	color: #9b9da5;
-	font-size: 13px;
+	padding: 2px 8px;
+	border-radius: 999px;
+	background: #292d33;
+	color: #b4b6bd;
+	font-size: 12px;
+	font-weight: 500;
 }
 
 @media (max-width: 640px) {
 	main {
 		padding-inline: 12px;
-	}
-
-	.table-header {
-		align-items: flex-start;
-		flex-direction: column;
 	}
 }
 
@@ -208,6 +214,12 @@ button:hover {
 @media (max-width: 640px) {
 	.layout {
 		flex-direction: column;
+	}
+
+	/* Wide tables scroll inside their card instead of widening the page. */
+	.layout > main {
+		box-sizing: border-box;
+		width: 100%;
 	}
 
 	.sidebar {
