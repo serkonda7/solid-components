@@ -85,6 +85,10 @@ button:hover {
 }
 
 @media (max-width: 640px) {
+	main {
+		padding-inline: 12px;
+	}
+
 	.table-header {
 		align-items: flex-start;
 		flex-direction: column;

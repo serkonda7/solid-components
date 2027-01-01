@@ -230,11 +230,13 @@ Form edits apply on "Search"/Enter; "Reset" keeps the quick search.
 - `normalizeSaved(values)` is applied to stored values before they are compared,
   loaded or applied, e.g. to migrate old keys.
 - Results tab: a picker applies a saved filter. Changing the applied values keeps it
-  selected, marked `changedLabel`; picking it again restores it.
+  selected, marked `changedLabel` (a dot up to 640px wide); picking it again restores it.
 - Filters tab: a picker loads a saved filter into the form without applying it (the
-  applied one is preselected). "Save changes" stores the form's values in the loaded
-  filter and keeps its layout; "Save as new" asks for a name. A hint shows when the
+  applied one is preselected). The save button next to it ("Save changes", disabled
+  until something changed) stores the form's values in the loaded filter and keeps its
+  layout; "Save as new" below the form asks for a name. A hint shows when the
   name is taken: saving then replaces that filter, e.g. to change its layout.
+- Up to 640px wide, the form's reset button shows only its icon.
 - The trash button deletes the loaded filter and keeps its values in the form. It
   asks first, so don't confirm again in `onSavedFiltersChange`.
 - The quick search is saved along with the filters, or alone. Clearing or resetting the filters

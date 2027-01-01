@@ -1,3 +1,4 @@
+import { IconFilter } from '@tabler/icons-solidjs'
 import type { Accessor, JSX } from 'solid-js'
 import {
 	createEffect,
@@ -508,6 +509,9 @@ export function FilterTable<TRow>(props: FilterTableProps<TRow>): JSX.Element {
 				onClick={() => selectTab(name)}
 				onKeyDown={onTabKeyDown}
 			>
+				<Show when={name === 'filters'}>
+					<IconFilter size={16} aria-hidden="true" />
+				</Show>
 				{tabLabel(name)}
 				<Show when={name === 'results' || state.count() > 0}>
 					<span class="filter-table-badge">{tabCount(name)}</span>

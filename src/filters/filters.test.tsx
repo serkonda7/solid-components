@@ -370,7 +370,7 @@ test('live: a loaded saved filter applies at once and stays loaded while edited'
 	expect(picker.value).toBe('Lamps')
 	expect(remove()).not.toBeNull()
 
-	button(container, 'Save changes').click()
+	find(container, '.filter-table-form-save-changes').click()
 	expect(savedFilters()).toEqual([{ name: 'Lamps', values: { name: 'plant' } }])
 
 	button(container, 'Save as new').click()
@@ -482,7 +482,7 @@ test.each([false, true])('async saving waits for the host (optimistic: %s)', asy
 
 	startSave(container, 'New')
 	expect(saveSubmit().disabled).toBe(true)
-	expect(button(container, 'Save changes').disabled).toBe(true)
+	expect(find(container, '.filter-table-form-save-changes').disabled).toBe(true)
 	// Asking is harmless meanwhile; only the confirmation waits.
 	find(container, '[aria-label^="Delete saved filter"]').click()
 	expect(find(container, '.filter-table-button-danger').disabled).toBe(true)
@@ -555,12 +555,12 @@ test('normalizeSaved matches and applies without changing the stored entry', () 
 	const picker = field(container, 'Saved filters')
 	expect(picker.value).toBe('Lamps')
 	expect(button(container, 'Save as new')).toBeTruthy()
-	expect(container.querySelector('.filter-table-form-save-changes')).toBeNull()
+	expect(find(container, '.filter-table-form-save-changes').disabled).toBe(true)
 
 	type(field(container, 'Name'), 'plant')
 	pick(picker, 'Lamps')
 	expect(field(container, 'Name').value).toBe('lamp')
-	expect(container.querySelector('.filter-table-form-save-changes')).toBeNull()
+	expect(find(container, '.filter-table-form-save-changes').disabled).toBe(true)
 	submit(container)
 	type(field(container, 'Name'), 'plant')
 	submit(container)

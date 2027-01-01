@@ -1,4 +1,4 @@
-import { IconDeviceFloppy, IconSearch, IconTrash, IconX } from '@tabler/icons-solidjs'
+import { IconDeviceFloppy, IconRotate, IconSearch, IconTrash } from '@tabler/icons-solidjs'
 import type { JSX } from 'solid-js'
 import {
 	createEffect,
@@ -103,8 +103,8 @@ export function FilterForm<TRow>(props: FilterFormProps<TRow>): JSX.Element {
 	}
 
 	function saveChanges(): void {
-		// The pressed button is gone.
-		if (passed(saved.saveChanges())) saveButton?.focus()
+		// The pressed button gets disabled.
+		if (passed(saved.saveChanges())) document.getElementById(`${id}-saved`)?.focus()
 	}
 
 	function save(event: SubmitEvent): void {
@@ -432,7 +432,7 @@ export function FilterForm<TRow>(props: FilterFormProps<TRow>): JSX.Element {
 		)
 	}
 
-	/** The form's picker that loads a saved filter for editing, with its delete button. */
+	/** The form's picker that loads a saved filter for editing, with its save and delete buttons. */
 	function savedField(): JSX.Element {
 		return (
 			<div class="filter-table-fieldset">
@@ -454,17 +454,36 @@ export function FilterForm<TRow>(props: FilterFormProps<TRow>): JSX.Element {
 						<ChangedNote id={`${id}-draft-changed`} text={labels.changed} />
 						<Show when={saved.edited()}>
 							{(entry) => {
-								const label = () => `${labels.deleteSavedFilter} ${entry().name}`
+								const saveLabel = () => `${labels.saveChanges}: ${entry().name}`
+								const deleteLabel = () =>
+									`${labels.deleteSavedFilter} ${entry().name}`
 								return (
-									<button
-										type="button"
-										class="filter-table-button"
-										aria-label={label()}
-										title={label()}
-										onClick={() => setDeleting(entry().name)}
-									>
-										<IconTrash size={16} aria-hidden="true" />
-									</button>
+									<>
+										{/* Disabled, not hidden: the picker keeps its width. */}
+										<button
+											type="button"
+											class="filter-table-button filter-table-form-save-changes"
+											aria-label={saveLabel()}
+											title={saveLabel()}
+											disabled={
+												!state.draftChanged() ||
+												!saved.canSave() ||
+												saved.busy()
+											}
+											onClick={saveChanges}
+										>
+											<IconDeviceFloppy size={16} aria-hidden="true" />
+										</button>
+										<button
+											type="button"
+											class="filter-table-button"
+											aria-label={deleteLabel()}
+											title={deleteLabel()}
+											onClick={() => setDeleting(entry().name)}
+										>
+											<IconTrash size={16} aria-hidden="true" />
+										</button>
+									</>
 								)
 							}}
 						</Show>
@@ -490,17 +509,6 @@ export function FilterForm<TRow>(props: FilterFormProps<TRow>): JSX.Element {
 							{labels.apply}
 						</button>
 					</Show>
-					<Show when={state.draftChanged()}>
-						<button
-							type="button"
-							class="filter-table-button filter-table-form-save-changes"
-							disabled={!saved.canSave() || saved.busy()}
-							onClick={saveChanges}
-						>
-							<IconDeviceFloppy size={16} aria-hidden="true" />
-							{labels.saveChanges}
-						</button>
-					</Show>
 					<Show when={saved.entries() !== undefined && !saved.naming()}>
 						<button
 							ref={saveButton}
@@ -517,10 +525,13 @@ export function FilterForm<TRow>(props: FilterFormProps<TRow>): JSX.Element {
 						ref={resetButton}
 						type="button"
 						class="filter-table-button"
+						aria-label={labels.reset}
+						title={labels.reset}
 						onClick={reset}
 					>
-						<IconX size={16} aria-hidden="true" />
-						{labels.reset}
+						<IconRotate size={16} aria-hidden="true" />
+						{/* Hidden on narrow screens. */}
+						<span class="filter-table-reset-label">{labels.reset}</span>
 					</button>
 				</div>
 			</form>

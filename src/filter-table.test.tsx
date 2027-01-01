@@ -394,12 +394,14 @@ test('the filter form edits, copies, and deletes saved filters', () => {
 	// Loaded into the form, not applied.
 	expect(onChange).not.toHaveBeenCalled()
 
+	expect(button('button[aria-label="Save changes: Lights"]').disabled).toBe(true)
 	type(input(container, 'Name'), 'lamp')
 	expect(picker.value).toBe('Lights')
 	expect(button('.filter-table-form-save').textContent).toBe('Save as new')
 	button('.filter-table-form-save-changes').click()
-	expect(container.querySelector('.filter-table-form-save-changes')).toBeNull()
-	expect(document.activeElement).toBe(button('.filter-table-form-save'))
+	expect(button('.filter-table-form-save-changes').disabled).toBe(true)
+	expect(document.activeElement).toBe(picker)
+	expect(picker.getAttribute('aria-expanded')).toBe('false')
 	const edited = {
 		name: 'Lights',
 		values: { category: ['Lighting'], q: 'l', name: 'lamp' },
@@ -1211,7 +1213,7 @@ test('validate blocks saving', () => {
 	const error = () => container.querySelector('.filter-table-error')
 	pick(input(container, 'Saved filters'), 'Near')
 	type(input(container, 'Radius'), 'far')
-	button(container, 'Save changes').click()
+	container.querySelector<HTMLButtonElement>('.filter-table-form-save-changes')?.click()
 	expect(error()).not.toBeNull()
 	button(container, 'Save as new').click()
 	expect(container.querySelector('.filter-table-save')).toBeNull()
@@ -1261,4 +1263,26 @@ test('passes onSearchCommit, normalizeSaved, and formatPill through', () => {
 	type(search, 'zzz')
 	expect(onSearchCommit).toHaveBeenLastCalledWith('zzz')
 	expect(names(container)).toEqual(['Lamp'])
+})
+
+test('a changed saved filter keeps its name readable on a narrow screen', async () => {
+	await page.viewport(390, 844)
+	const container = mountNearby({
+		savedFilters: [{ name: 'Arista inventory', values: { category: 'Audio', radius: '5' } }],
+		onSavedFiltersChange: () => {},
+	})
+	pick(input(container, 'Saved filters'), 'Arista inventory')
+	type(input(container, 'Radius'), '6')
+	input(container, 'Radius').focus()
+	const name = container.querySelector('.filter-table-saved-field .combobox-option-label')
+	const mark = container.querySelector('.filter-table-saved-field .combobox-detail')
+	if (!name || !mark) throw new Error('Not marked as changed')
+	expect(name.scrollWidth).toBeLessThanOrEqual(name.clientWidth)
+	expect(mark.clientWidth).toBe(8)
+	const tops = [...container.querySelectorAll('.filter-table-form-actions button')].map(
+		(action) => action.getBoundingClientRect().top,
+	)
+	expect(tops).toHaveLength(3)
+	expect(new Set(tops).size).toBe(1)
+	expect(button(container, 'Reset').getAttribute('aria-label')).toBe('Reset')
 })
