@@ -123,11 +123,14 @@ export function FiltersExample() {
 	return (
 		<>
 			<h1>Filters without a table</h1>
-			<p>
-				A list of places filtered by the same parts FilterTable uses: quick search, a filter
-				dialog, saved filters and pills. Edits apply as you make them (
-				<code>mode: 'live'</code>). Pick a city under "Near" to enable the radius.
-			</p>
+			<p>Filter places with quick search, a filter dialog, saved filters and pills.</p>
+			<details class="demo-details">
+				<summary>How the filters work</summary>
+				<p>
+					This list uses the same components as FilterTable. Edits apply as you make them
+					(<code>mode: 'live'</code>). Pick a city under "Near" to enable the radius.
+				</p>
+			</details>
 
 			<div class="filters-demo-toolbar">
 				<FilterSearch state={state} />

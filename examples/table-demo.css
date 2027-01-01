@@ -68,6 +68,8 @@
 }
 
 .filter-table-demo {
+	/* The card's background, so the sticky form actions blend in. */
+	--filter-table-actions-bg: #191b1e;
 	padding: 12px 0 0;
 }
 
@@ -82,6 +84,14 @@
 
 .filter-table-demo .filter-table-form {
 	padding-bottom: 16px;
+}
+
+@media (max-width: 640px) {
+	.filter-table-demo .filter-table-tabs,
+	.filter-table-demo .data-table-toolbar,
+	.filter-table-demo .filter-table-form {
+		padding-inline: 12px;
+	}
 }
 
 .device-status {

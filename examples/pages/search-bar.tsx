@@ -7,7 +7,7 @@ export function SearchBarExample() {
 	return (
 		<>
 			<h1>SearchBar example</h1>
-			<p>Press Ctrl/Cmd+K anywhere to focus the search.</p>
+			<p class="desktop-hint">Press Ctrl/Cmd+K anywhere to focus the search.</p>
 
 			<section class="search-bar-demo">
 				<SearchBar value={search()} onInput={setSearch} />

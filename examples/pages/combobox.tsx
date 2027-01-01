@@ -27,8 +27,12 @@ export function ComboboxExample() {
 		<>
 			<h1>Combobox example</h1>
 			<p>
-				Type to filter, arrow keys to move, Enter to pick, Escape to close. Tab moves on to
-				the next field.
+				Type to filter the options.
+				<span class="desktop-hint">
+					{' '}
+					Use the arrow keys to move, Enter to pick and Escape to close. Tab moves to the
+					next field.
+				</span>
 			</p>
 
 			<section class="combobox-demo">

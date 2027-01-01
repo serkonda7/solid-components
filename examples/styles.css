@@ -96,12 +96,36 @@ button:hover {
 	font-weight: 500;
 }
 
+.demo-details {
+	margin-bottom: 16px;
+}
+
+.demo-details summary {
+	width: fit-content;
+	padding-block: 12px;
+	line-height: 1.5;
+	cursor: pointer;
+}
+
+.demo-details summary:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+@media (hover: none), (pointer: coarse) {
+	.desktop-hint {
+		display: none;
+	}
+}
+
 @media (max-width: 640px) {
 	h1 {
+		margin-top: 0;
 		font-size: clamp(1.5rem, 8vw, 2rem);
 	}
 
 	main {
+		padding-top: 16px;
 		padding-inline: 12px;
 	}
 }

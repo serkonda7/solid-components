@@ -141,3 +141,16 @@ test('the toggle flips collapsed and swaps its label', () => {
 	expect(button?.getAttribute('aria-label')).toBe('Expand sidebar')
 	expect(button?.getAttribute('aria-expanded')).toBe('false')
 })
+
+test('action targets fit the row at the minimum pointer size', () => {
+	const { container } = mount()
+	const actions = container.querySelectorAll<HTMLButtonElement>('.nav-sidebar-action')
+	expect(actions).toHaveLength(2)
+	const min = matchMedia('(pointer: coarse)').matches ? 32 : 24
+	for (const action of actions) {
+		expect(action.offsetWidth).toBeGreaterThanOrEqual(min)
+		expect(action.offsetHeight).toBeGreaterThanOrEqual(min)
+		const row = action.parentElement!
+		expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth)
+	}
+})

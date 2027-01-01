@@ -66,7 +66,7 @@ const examples = [
 	{
 		id: 'search-bar',
 		label: 'SearchBar',
-		description: 'Search input focused with Ctrl/Cmd+K.',
+		description: 'Search input with a live query preview.',
 		component: SearchBarExample,
 	},
 	{

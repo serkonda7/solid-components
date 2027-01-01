@@ -55,12 +55,21 @@ export function FilterTableExample() {
 		<>
 			<h1>FilterTable example</h1>
 			<p>
-				Device inventory: quick search, a grouped filter form, removable filter pills, saved
-				filters, saved column layouts, and column order and widths (kept in localStorage).
-				The preset saved filters "Arista inventory" and "Monitored in Europe" also apply a
-				saved layout. Edit or delete saved filters in the Filters tab. Press <kbd>/</kbd>{' '}
-				anywhere to focus the quick search.
+				Search the device inventory, apply grouped filters and remove individual filter
+				pills.
 			</p>
+			<details class="demo-details">
+				<summary>Saved filters and layouts</summary>
+				<p>
+					The preset filters "Arista inventory" and "Monitored in Europe" also apply a
+					saved layout. Edit or delete saved filters in the Filters tab. The demo stores
+					saved filters, layouts, column order and widths in localStorage.
+					<span class="desktop-hint">
+						{' '}
+						Press <kbd>/</kbd> anywhere to focus the quick search.
+					</span>
+				</p>
+			</details>
 
 			<section class="table-card filter-table-demo">
 				<FilterTable

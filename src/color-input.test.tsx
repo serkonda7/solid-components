@@ -124,3 +124,13 @@ test('submits the normalized color, not a draft, and supports an external label'
 	expect(text.hasAttribute('aria-label')).toBe(false)
 	expect(text.getAttribute('aria-invalid')).toBe('true')
 })
+
+test('picker target leaves space for the hex text', () => {
+	const { text, picker } = mount()
+	const min = matchMedia('(pointer: coarse)').matches ? 32 : 24
+	expect(picker.offsetWidth).toBeGreaterThanOrEqual(min)
+	expect(picker.offsetHeight).toBeGreaterThanOrEqual(min)
+	expect(picker.offsetLeft + picker.offsetWidth).toBeLessThanOrEqual(
+		parseFloat(getComputedStyle(text).paddingLeft),
+	)
+})

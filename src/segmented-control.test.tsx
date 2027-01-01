@@ -178,6 +178,7 @@ test('grid layout wraps equal columns into rows within a narrow container', () =
 	const group = container.querySelector<HTMLElement>('.segmented-control')
 	if (!group) throw new Error('Missing group')
 	expect(group.scrollWidth).toBeLessThanOrEqual(group.clientWidth)
+	expect(getComputedStyle(group, '::after').content).toBe('none')
 	const boxes = [...group.querySelectorAll('.segmented-control-option')].map((el) =>
 		el.getBoundingClientRect(),
 	)
@@ -203,4 +204,18 @@ test('grid layout titles a truncated label on hover', () => {
 	const label = container.querySelector<HTMLElement>('.segmented-control-option')
 	label?.dispatchEvent(new MouseEvent('mouseenter'))
 	expect(label?.title).toBe('Wednesday, the middle of the week')
+})
+
+test('shadows mark only the edges with more content', async () => {
+	const { group: scroller } = mount()
+	const shadows = () =>
+		['::before', '::after'].map((side) => getComputedStyle(scroller, side).opacity)
+	scroller.style.width = '90px'
+	await expect.poll(shadows).toEqual(['0', '1'])
+	scroller.scrollLeft = 10
+	await expect.poll(shadows).toEqual(['1', '1'])
+	scroller.scrollLeft = scroller.scrollWidth
+	await expect.poll(shadows).toEqual(['1', '0'])
+	scroller.style.width = '500px'
+	await expect.poll(shadows).toEqual(['0', '0'])
 })

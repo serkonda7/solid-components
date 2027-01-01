@@ -1046,3 +1046,18 @@ test('the layout trigger needs savedLayouts; an empty list only offers saving', 
 	expect(layoutItems(container).map((item) => item.textContent?.trim())).toEqual(['Save layout…'])
 	expect(container.querySelector('.data-table-layout-separator')).toBeNull()
 })
+
+test('shadows mark only the edges with more content', async () => {
+	const container = mount()
+	const scroller = container.querySelector<HTMLElement>('.data-table-scroll')!
+	const shadows = () =>
+		['::before', '::after'].map((side) => getComputedStyle(scroller, side).opacity)
+	scroller.style.width = '90px'
+	await expect.poll(shadows).toEqual(['0', '1'])
+	scroller.scrollLeft = 10
+	await expect.poll(shadows).toEqual(['1', '1'])
+	scroller.scrollLeft = scroller.scrollWidth
+	await expect.poll(shadows).toEqual(['1', '0'])
+	scroller.style.width = '500px'
+	await expect.poll(shadows).toEqual(['0', '0'])
+})

@@ -1,8 +1,10 @@
 import { createSignal, For } from 'solid-js'
 import { render } from 'solid-js/web'
 import { afterEach, expect, test, vi } from 'vitest'
+import { page } from 'vitest/browser'
 import {
 	createFilters,
+	FilterDialog,
 	FilterForm,
 	FilterPills,
 	FilterSearch,
@@ -658,3 +660,31 @@ test('live: clearing drops invalid text even if nothing was applied', () => {
 	expect(field(container, 'Radius').value).toBe('')
 	expect(container.querySelector('.filter-table-error')).toBeNull()
 })
+
+test.each(['submit', 'live'] as const)(
+	'the actions of a %s dialog leave no fields showing below them',
+	async (mode) => {
+		await page.viewport(390, 500)
+		const container = document.createElement('div')
+		document.body.append(container)
+		dispose = render(() => {
+			const state = createFilters<Row>({
+				mode,
+				rows,
+				filters: Array.from({ length: 20 }, (_, i) => ({
+					key: `field${i}`,
+					label: `Field ${i}`,
+					type: 'text' as const,
+					match: () => true,
+				})),
+			})
+			return <FilterDialog state={state} />
+		}, container)
+		find(container, '.filter-table-dialog-button').click()
+		const body = find(document.body, '.modal-body').getBoundingClientRect()
+		const actions = find(document.body, '.filter-table-form-actions').getBoundingClientRect()
+		if (mode === 'submit') expect(actions.bottom).toBeCloseTo(body.bottom, 0)
+		// Scrolls with the fields: the dialog's footer is the one in reach.
+		else expect(actions.top).toBeGreaterThan(body.bottom)
+	},
+)

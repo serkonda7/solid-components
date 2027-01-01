@@ -29,8 +29,8 @@ export function ModalExample() {
 		<>
 			<h1>Modal example</h1>
 			<p>
-				Close with Escape, a backdrop click, the close button, or the form buttons. With
-				unsaved changes, <code>onBeforeClose</code> asks first.
+				Close with <span class="desktop-hint">Escape, </span>the backdrop, the close button
+				or the form buttons. With unsaved changes, <code>onBeforeClose</code> asks first.
 			</p>
 
 			<section class="modal-demo">

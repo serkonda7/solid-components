@@ -19,7 +19,13 @@ export function DropdownMenuExample() {
 	return (
 		<>
 			<h1>DropdownMenu example</h1>
-			<p>Click a button, or focus it and press an arrow key. Letters jump to an item.</p>
+			<p>
+				Select a button to open its menu.
+				<span class="desktop-hint">
+					{' '}
+					You can also focus it and press an arrow key. Letters jump to an item.
+				</span>
+			</p>
 
 			<div class="actions">
 				<DropdownMenu

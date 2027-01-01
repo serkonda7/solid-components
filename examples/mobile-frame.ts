@@ -9,7 +9,10 @@ export const hostWindow: Window = inMobileFrame ? window.parent : window
 function applyTouchStyles() {
 	for (const sheet of document.styleSheets) {
 		for (const rule of sheet.cssRules) {
-			if (rule instanceof CSSMediaRule && rule.media.mediaText === '(pointer: coarse)') {
+			if (
+				rule instanceof CSSMediaRule &&
+				rule.media.mediaText.includes('(pointer: coarse)')
+			) {
 				rule.media.mediaText = 'all'
 			}
 		}

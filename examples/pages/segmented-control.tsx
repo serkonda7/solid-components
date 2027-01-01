@@ -21,7 +21,10 @@ export function SegmentedControlExample() {
 	return (
 		<>
 			<h1>SegmentedControl example</h1>
-			<p>Click a segment, or focus the group and use the arrow keys.</p>
+			<p>
+				Select a segment
+				<span class="desktop-hint"> or focus the group and use the arrow keys</span>.
+			</p>
 
 			<section class="segmented-control-demo">
 				<SegmentedControl

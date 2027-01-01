@@ -1297,6 +1297,57 @@ test('a changed saved filter keeps its name readable on a narrow screen', async 
 	expect(button(container, 'Reset').getAttribute('aria-label')).toBe('Reset')
 })
 
+test('both counted tabs fit beside the column button at 320px', async () => {
+	await page.viewport(320, 640)
+	const container = mountNearby({
+		showColumnCustomizer: true,
+		defaultFilterValues: { category: 'Audio' },
+	})
+	container.style.paddingInline = '0.75rem'
+	// Padding of the tab row and toolbar must not eat into the room for the button.
+	for (const row of container.querySelectorAll<HTMLElement>(
+		'.filter-table-tabs, .data-table-toolbar',
+	)) {
+		row.style.paddingInline = '0.75rem'
+	}
+	tab(container, 'Results').click()
+	const customizer = container.querySelector('.data-table-customizer')
+	if (!customizer) throw new Error('No column button')
+	const filtersTab = tab(container, 'Filters')
+	expect(filtersTab.textContent).toBe('Filters1')
+	const rect = filtersTab.getBoundingClientRect()
+	expect(rect.top).toBe(tab(container, 'Results').getBoundingClientRect().top)
+	expect(rect.right).toBeLessThanOrEqual(customizer.getBoundingClientRect().left)
+})
+
+test('Search stays in view above the end of a long form at 390px', async () => {
+	await page.viewport(390, 844)
+	const container = mountNearby({
+		savedFilters: [],
+		onSavedFiltersChange: () => {},
+		filters: Array.from({ length: 30 }, (_, i) => ({
+			key: `field${i}`,
+			label: `Field ${i}`,
+			type: 'text',
+			match: () => true,
+		})),
+	})
+	expect(input(container, 'Field 29').getBoundingClientRect().top).toBeGreaterThan(innerHeight)
+	const search = button(container, 'Search').getBoundingClientRect()
+	expect(search.top).toBeGreaterThan(0)
+	expect(search.bottom).toBeLessThanOrEqual(innerHeight)
+	const field = input(container, 'Field 0')
+	type(field, 'Lamp')
+	button(container, 'Save').click()
+	const name = container.querySelector('.filter-table-save input')
+	if (!name) throw new Error('No save name input')
+	await vi.waitFor(() => expect(document.activeElement).toBe(name))
+	expect(name.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+		button(container, 'Search').getBoundingClientRect().bottom,
+	)
+	expect(name.getBoundingClientRect().bottom).toBeLessThanOrEqual(innerHeight)
+})
+
 test('a narrow screen has the column button beside the tabs, above one toolbar row', async () => {
 	await page.viewport(360, 800)
 	const container = mountNearby({

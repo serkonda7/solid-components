@@ -12,6 +12,10 @@ The caller handles fetching and navigation. Props typed as `T | Accessor<T>`
 accept either a value or a getter. Cells use `getCell(row, column)`, falling back
 to `column.getValue(row)` and then `null`. A column key alone leaves the cell blank.
 
+Browsers with scroll-state container queries show a shadow on each side with more
+columns to scroll into view; with `stickyActions`, at the pinned column's edge. Set `--scroll-edge-shadow` to customize the color
+(default `light-dark(#0003, #0009)`, shared with SegmentedControl).
+
 ```tsx
 <DataTable
   rows={items}
@@ -145,6 +149,9 @@ Server-side only: `rows` is the current page.
 `class` applies to the outer wrapper. The Results and Filters panels stay mounted
 when you switch tabs, preserving the table's sort and column state.
 Applying or resetting the form returns focus to the Results tab and brings it into view.
+At 640px and below, the tabs share a row with the icon-only column customizer
+when space allows. Longer labels can wrap onto another row. At 360px and below,
+the Filters tab drops its icon.
 
 ```tsx
 const filters: FilterTableFilter<Device>[] = [
@@ -317,6 +324,9 @@ All take `state`.
   `onSavedFilterDeleted` (move the focus; default: the apply button, in `live` mode
   the reset button). Not called after deleting from the picker's list while other
   filters are left: the picker keeps the focus.
+  At 640px and below, the actions stick to the bottom while the fields scroll,
+  including in `FilterDialog`, except in `live` mode, where its own footer stays in view. Set `--filter-table-actions-bg` to an opaque color
+  to override the footer background (defaults to `--filter-table-bg`, then `--surface`; in the dialog to `--modal-bg`).
 - `FilterDialog`: a button with the applied count, opening `FilterForm` in a `Modal`.
   Opening focuses the first field.
   - `submit`: applying or "Reset" closes it.
@@ -432,6 +442,10 @@ Controlled search input with a clear button and global Ctrl/Cmd+K focus.
 Controlled single choice shown as joined buttons, on native radios (arrow keys,
 form submission via `name`, generated if omitted).
 
+In the single row layout, browsers with scroll-state container queries show a shadow
+where more options are offscreen. Set `--scroll-edge-shadow` to customize its
+color (default `light-dark(#0003, #0009)`). The grid has no scroll shadows.
+
 ```tsx
 <SegmentedControl
   ariaLabel="View"
@@ -470,6 +484,7 @@ Small rounded label for tags, statuses or applied filters. Static unless given
 ## ColorInput
 
 Controlled hex input with a native color picker swatch.
+The swatch has a `1.5rem` square target that expands to `2rem` on coarse pointers.
 
 ```tsx
 <ColorInput value={color()} onInput={setColor} ariaLabel="Accent color" />
@@ -556,6 +571,8 @@ Controlled, on native `<dialog>`. Content mounts only while `open`.
   e.g. to let a list fill the new height; the size resets on close.
 
 ## NavSidebar
+
+Item actions have a minimum target of `1.5rem` square, or `2rem` on coarse pointers.
 
 `<aside>` of grouped links. Doesn't route: `onNavigate(event, href)` gets item
 and action clicks; call `event.preventDefault()` to route in-app. It also
